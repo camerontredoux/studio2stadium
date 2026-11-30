@@ -1,4 +1,3 @@
-import { E_BAD_REQUEST } from "#exceptions/bad-request";
 import { inject } from "@adonisjs/core";
 import { HttpContext } from "@adonisjs/core/http";
 import { DeleteProfileImageService } from "./service.ts";
@@ -9,14 +8,7 @@ export default class DeleteProfileImageController {
   async handle(ctx: HttpContext, service: DeleteProfileImageService) {
     const payload = await ctx.request.validateUsing(schema);
 
-    try {
-      await service.execute(payload);
-    } catch (e) {
-      if (e instanceof Error) {
-        throw new E_BAD_REQUEST(e.message);
-      }
-      throw new E_BAD_REQUEST("Failed to delete file");
-    }
+    await service.execute(ctx.session.id, payload);
 
     return ctx.response.noContent();
   }

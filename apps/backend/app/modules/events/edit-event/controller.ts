@@ -8,7 +8,7 @@ export default class EditEventController {
   async handle(ctx: HttpContext, service: EditEventService) {
     const payload = await ctx.request.validateUsing(editEventSchema);
 
-    await service.execute(payload);
+    await service.execute(ctx.session.profileId, payload);
 
     return ctx.response.noContent();
   }

@@ -52,20 +52,26 @@ router
       description: "Returns a list of upcoming global events",
     });
 
-    router.patch(":id", [EditEventController]).openapi({
-      summary: "Edit event",
-      description: "Edits a school hosted event",
-    });
+    router
+      .patch(":id", [EditEventController])
+      .openapi({
+        summary: "Edit event",
+        description: "Edits a school hosted event",
+      })
+      .use(middleware.school());
 
     router.get(":id", [GetEventByIdController]).openapi({
       summary: "Get event by id",
       description: "Returns details about a specific event",
     });
 
-    router.delete(":id", [DeleteEventController]).openapi({
-      summary: "Delete event",
-      description: "Deletes a school hosted event",
-    });
+    router
+      .delete(":id", [DeleteEventController])
+      .openapi({
+        summary: "Delete event",
+        description: "Deletes a school hosted event",
+      })
+      .use(middleware.school());
 
     router
       .post(":id/save", [SaveEventController])
