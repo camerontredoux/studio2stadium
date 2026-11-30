@@ -7,11 +7,12 @@ export function ResourcesLayout({ children }: { children: React.ReactNode }) {
   const session = useSession();
 
   const showLibrary = session.type === "dancer" || session.role === "admin";
-  const resourceTabs = [
-    showLibrary ? "/resources/library" : "/resources/favorites",
-    "/resources/blog",
-    "/resources/partners",
-  ] as const;
+  const isDancer = session.type === "dancer";
+  const firstTab = showLibrary ? "/resources/library" : "/resources/favorites";
+  // Dancers land on the Blog, so it comes first for them.
+  const resourceTabs = isDancer
+    ? (["/resources/blog", firstTab, "/resources/partners"] as const)
+    : ([firstTab, "/resources/blog", "/resources/partners"] as const);
 
   const pathname = useLocation({ select: (location) => location.pathname });
   const navigate = useNavigate();
@@ -41,30 +42,17 @@ export function ResourcesLayout({ children }: { children: React.ReactNode }) {
         variant="underline"
         className="**:data-[slot=tab-indicator]:bg-brand bg-background top-header sticky z-50 -mt-2 w-full lg:-mt-4"
       >
-        <TabsTab
-          nativeButton={false}
-          value={resourceTabs[0]}
-          className="text-brand data-active:text-brand max-sm:text-sm"
-          render={<Link to={resourceTabs[0]} />}
-        >
-          {showLibrary ? "Tap In" : "Favorites"}
-        </TabsTab>
-        <TabsTab
-          nativeButton={false}
-          value={resourceTabs[1]}
-          className="text-brand data-active:text-brand max-sm:text-sm"
-          render={<Link to={resourceTabs[1]} />}
-        >
-          Blog
-        </TabsTab>
-        <TabsTab
-          nativeButton={false}
-          value={resourceTabs[2]}
-          className="text-brand data-active:text-brand max-sm:text-sm"
-          render={<Link to={resourceTabs[2]} />}
-        >
-          Partners
-        </TabsTab>
+        {resourceTabs.map((tab) => (
+          <TabsTab
+            key={tab}
+            nativeButton={false}
+            value={tab}
+            className="text-brand data-active:text-brand max-sm:text-sm"
+            render={<Link to={tab} />}
+          >
+            {TAB_LABELS[tab]}
+          </TabsTab>
+        ))}
       </TabsList>
       <div {...handlers} className="overflow-x-clip">
         {children}
@@ -72,3 +60,10 @@ export function ResourcesLayout({ children }: { children: React.ReactNode }) {
     </Tabs>
   );
 }
+
+const TAB_LABELS = {
+  "/resources/library": "Tap In",
+  "/resources/favorites": "Favorites",
+  "/resources/blog": "Blog",
+  "/resources/partners": "Partners",
+} as const;
