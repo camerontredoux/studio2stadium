@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import cache from "@adonisjs/cache/services/main";
 import { inject } from "@adonisjs/core";
 import { HttpContext } from "@adonisjs/core/http";
@@ -11,6 +12,7 @@ export default class CreateEventController {
 
     await service.execute(payload, ctx.session.profileId);
     await cache.delete({ key: `schools:profile:${ctx.session.username}` });
+    await forgetSchoolLists();
 
     return ctx.response.noContent();
   }

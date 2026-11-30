@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { danceEvents } from "#database/schema/events";
 import { DatabaseService } from "#database/service";
 import { E_NOT_FOUND } from "#exceptions/not-found";
@@ -22,5 +23,7 @@ export class DeleteEventService {
     if (deleted.length === 0) {
       throw new E_NOT_FOUND("Event not found");
     }
+
+    await forgetSchoolLists();
   }
 }

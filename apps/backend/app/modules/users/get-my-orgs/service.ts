@@ -1,3 +1,4 @@
+import { orgLogoUrl } from "#shared/org/logo-url";
 import type { OrgMemberType } from "#database/schema/enums";
 import { resolveEffectiveMembership } from "#shared/org/membership";
 import { DatabaseService } from "#database/service";
@@ -128,7 +129,7 @@ export class GetMyOrgsService {
           id: effective.id,
           slug: effective.slug,
           name: effective.name,
-          logoUrl: effective.logoUrl,
+          logoUrl: orgLogoUrl(effective.logoUrl),
           primaryColor: effective.primaryColor,
           role: effective.role,
           type: effective.type,
@@ -141,7 +142,7 @@ export class GetMyOrgsService {
           id: r.id,
           slug: r.slug,
           name: r.name,
-          logoUrl: r.logoUrl,
+          logoUrl: orgLogoUrl(r.logoUrl),
           primaryColor: r.primaryColor,
           role:
             existing?.role ??

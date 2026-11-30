@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { DatabaseService } from "#database/service";
 import { users, platforms } from "#database/schema/users";
 import { schoolProfiles, schoolInvites } from "#database/schema/schools";
@@ -21,7 +22,7 @@ export class RegisterSchoolService {
   constructor(private db: DatabaseService) {}
 
   async execute(input: Validator) {
-    return this.db.tx(async (tx) => {
+    const registered = await this.db.tx(async (tx) => {
       const [invite] = await tx
         .select()
         .from(schoolInvites)
@@ -114,5 +115,7 @@ export class RegisterSchoolService {
 
       return { userId: user!.id };
     });
+    await forgetSchoolLists();
+    return registered;
   }
 }

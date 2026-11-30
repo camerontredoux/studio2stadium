@@ -14,11 +14,12 @@ import { subscriptions, weekPasses } from "#database/schema/subscriptions";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
 import { normalizeEmail } from "#utils/normalize-email";
+import cache from "@adonisjs/cache/services/main";
 import hash from "@adonisjs/core/services/hash";
 import { faker } from "@faker-js/faker";
 import { test } from "@japa/runner";
 import { eq, sql } from "drizzle-orm";
-import { Service } from "./service.ts";
+import { DANCER_CANDIDATES_CACHE_KEY, Service } from "./service.ts";
 
 const PASSWORD = "recommended-dancers-test-password";
 
@@ -183,6 +184,33 @@ test.group("Recommended dancers for schools", (group) => {
     await db.execute(sql`truncate table ${styles} cascade`);
     await db.execute(sql`truncate table ${sports} cascade`);
     await seedCatalog();
+    await cache.delete({ key: DANCER_CANDIDATES_CACHE_KEY });
+  });
+
+  test("a school's new favorite drops out on the next call while the dancer pool is cached", async ({
+    assert,
+  }) => {
+    const school = await createSchool(3.0);
+    const dancer = await createDancer({ skillSlugs: SCHOOL_SKILLS, gpa: 3.5 });
+    const service = new Service(new DatabaseService());
+
+    const before = await service.execute(school.id, { limit: 10 });
+    assert.include(
+      before.map((r) => r.id),
+      dancer.id
+    );
+
+    await db.insert(favorites).values({
+      schoolId: school.id,
+      dancerId: dancer.id,
+      platformName: "core",
+    });
+
+    const after = await service.execute(school.id, { limit: 10 });
+    assert.notInclude(
+      after.map((r) => r.id),
+      dancer.id
+    );
   });
 
   test("recommends matching dancers and excludes no-overlap, unqualified, and favorited", async ({

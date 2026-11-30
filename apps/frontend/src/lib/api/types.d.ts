@@ -9880,6 +9880,7 @@ export interface paths {
                     date?: string | null;
                     location?: ("ID" | "OR" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "FL" | "GA" | "HI" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY") | null;
                     schoolName?: string | null;
+                    page?: (string | number) | null;
                 };
                 header?: never;
                 path?: never;
@@ -10491,6 +10492,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    name?: string | null;
                     location?: ("ID" | "OR" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "FL" | "GA" | "HI" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY") | null;
                     commonRecruiting?: (string | number | boolean) | null;
                     teamSelection?: ("recruitment" | "audition" | "hybrid") | null;
@@ -10499,6 +10501,7 @@ export interface paths {
                     sports?: string | null;
                     styles?: string | null;
                     following?: (string | number | boolean) | null;
+                    page?: (string | number) | null;
                     gpaRange?: Record<string, never>;
                     upcomingEvents?: (string | number | boolean) | null;
                 };
@@ -13275,11 +13278,11 @@ export interface components {
             activeEventTier: ("core" | "regional" | "national" | "enterprise") | null;
         }[];
         AdminOrgsRequest: {
-            logoUrl?: string | null;
             primaryColor?: string | null;
             accentColor?: string | null;
             features?: Record<string, never> | null;
             settings?: Record<string, never> | null;
+            logoKey?: string | null;
             name: string;
             slug: string;
         };
@@ -13300,11 +13303,11 @@ export interface components {
         AdminOrgsIdRequest: {
             name?: string | null;
             slug?: string | null;
-            logoUrl?: string | null;
             primaryColor?: string | null;
             accentColor?: string | null;
             features?: Record<string, never> | null;
             settings?: Record<string, never> | null;
+            logoKey?: string | null;
         };
         AdminOrgsIdResponse: {
             id: string;
@@ -15292,25 +15295,28 @@ export interface components {
             }[];
         };
         EventsResponse: {
-            events: {
-                id: string;
-                date: string;
-                time: string;
-                organizer: {
-                    name: string;
-                    thumbnail: string | null;
-                };
-                /** @enum {string} */
-                type: "recruitment" | "audition" | "other" | "rehearsal" | "recital" | "showcase" | "competition" | "class" | "intensive" | "workshop" | "fundraiser" | "combine" | "convention" | "clinic" | "deadline" | "performance" | "camp";
-                location: string;
-                title: string;
-                attendees: {
+            months: {
+                events: {
                     id: string;
+                    date: string;
+                    time: string;
+                    organizer: {
+                        name: string;
+                        thumbnail: string | null;
+                    };
+                    /** @enum {string} */
+                    type: "recruitment" | "audition" | "other" | "rehearsal" | "recital" | "showcase" | "competition" | "class" | "intensive" | "workshop" | "fundraiser" | "combine" | "convention" | "clinic" | "deadline" | "performance" | "camp";
+                    location: string;
+                    title: string;
+                    attendees: {
+                        id: string;
+                    }[];
+                    saved: boolean;
                 }[];
-                saved: boolean;
+                month: string;
             }[];
-            month: string;
-        }[];
+            nextPage: number | null;
+        };
         EventsRequest: {
             website?: string | null;
             address?: string | null;
@@ -15440,18 +15446,21 @@ export interface components {
             key: string;
         };
         SchoolsResponse: {
-            id: string;
-            createdAt: string;
-            name: string;
-            username: string;
-            avatar: string | null;
-            location: string;
-            gpa: number | null;
-            division: string | null;
-            size: number | null;
-            events: number;
-            followers: number;
-        }[];
+            schools: {
+                id: string;
+                createdAt: string;
+                name: string;
+                username: string;
+                avatar: string | null;
+                location: string;
+                gpa: number | null;
+                division: string | null;
+                size: number | null;
+                events: number;
+                followers: number;
+            }[];
+            nextPage: number | null;
+        };
         SchoolsCheckavailabilityResponse: {
             available: boolean;
         };

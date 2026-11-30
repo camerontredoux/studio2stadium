@@ -1,3 +1,4 @@
+import { filteredListKey, SCHOOL_LISTS_TAG } from "#shared/cache/list-cache";
 import cache from "@adonisjs/cache/services/main";
 import { inject } from "@adonisjs/core";
 import { HttpContext } from "@adonisjs/core/http";
@@ -11,21 +12,38 @@ export default class GetSchoolsController {
     const override = user.role === "admin";
 
     const payload = await ctx.request.validateUsing(validator);
-    const { upcomingEvents, ...filters } = payload;
+    const { upcomingEvents, page, ...filters } = payload;
 
-    if (Object.keys(filters).length || override) {
-      const schools = await service.execute(payload, override, user.id);
+    if (!Object.keys(filters).length) {
+      if (override) {
+        return ctx.response.ok(
+          await service.execute(payload, override, user.id, null)
+        );
+      }
+
+      const schools = await cache.getOrSet({
+        key: upcomingEvents ? "schools:list:all:upcoming" : "schools:list:all",
+        factory: () => service.execute(payload, override, user.id, null),
+        ttl: "10m",
+        tags: [SCHOOL_LISTS_TAG],
+      });
       return ctx.response.ok(schools);
     }
 
-    const key = upcomingEvents ? "schools:list:upcoming" : "schools:list";
+    const pageNumber = page ?? 0;
+
+    if (override || filters.following) {
+      return ctx.response.ok(
+        await service.execute(payload, override, user.id, pageNumber)
+      );
+    }
 
     const schools = await cache.getOrSet({
-      key,
-      factory: () => service.execute(payload, override, user.id),
-      ttl: "10m",
+      key: filteredListKey("schools:list", { ...payload, page: pageNumber }),
+      factory: () => service.execute(payload, override, user.id, pageNumber),
+      ttl: "2m",
+      tags: [SCHOOL_LISTS_TAG],
     });
-
     return ctx.response.ok(schools);
   }
 }

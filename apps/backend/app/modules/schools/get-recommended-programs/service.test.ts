@@ -13,11 +13,17 @@ import { subscriptions } from "#database/schema/subscriptions";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
 import { normalizeEmail } from "#utils/normalize-email";
+import cache from "@adonisjs/cache/services/main";
 import hash from "@adonisjs/core/services/hash";
 import { faker } from "@faker-js/faker";
 import { test } from "@japa/runner";
 import { sql } from "drizzle-orm";
-import { Service } from "./service.ts";
+import { follows } from "#database/schema/profiles";
+import {
+  PROGRAM_CANDIDATES_CACHE_KEY,
+  Service,
+  SKILL_RARITY_CACHE_KEY,
+} from "./service.ts";
 
 const PASSWORD = "recommended-test-password";
 
@@ -35,10 +41,13 @@ async function seedCatalog() {
     );
   await db
     .insert(skillRarity)
-    .values(allSkills.map((slug) => ({ skillId: slug, rarity: 0.5, count: 1 })));
-  await db
-    .insert(styles)
-    .values([{ slug: "jazz", name: "Jazz" }, { slug: "ballet", name: "Ballet" }]);
+    .values(
+      allSkills.map((slug) => ({ skillId: slug, rarity: 0.5, count: 1 }))
+    );
+  await db.insert(styles).values([
+    { slug: "jazz", name: "Jazz" },
+    { slug: "ballet", name: "Ballet" },
+  ]);
   await db.insert(sports).values([{ slug: "cheer", name: "Cheer" }]);
 }
 
@@ -87,9 +96,15 @@ async function createDancer(options: { premium?: boolean } = {}) {
 
   await db
     .insert(dancerSkills)
-    .values(DANCER_SKILLS.map((slug) => ({ dancerId: profile.id, skillId: slug })));
-  await db.insert(dancerStyles).values({ dancerId: profile.id, styleId: "jazz" });
-  await db.insert(dancerSports).values({ dancerId: profile.id, sportId: "cheer" });
+    .values(
+      DANCER_SKILLS.map((slug) => ({ dancerId: profile.id, skillId: slug }))
+    );
+  await db
+    .insert(dancerStyles)
+    .values({ dancerId: profile.id, styleId: "jazz" });
+  await db
+    .insert(dancerSports)
+    .values({ dancerId: profile.id, sportId: "cheer" });
 
   return profile;
 }
@@ -129,15 +144,13 @@ async function createSchool(options: {
     .returning();
 
   if (options.skillSlugs.length > 0) {
-    await db
-      .insert(schoolSkills)
-      .values(
-        options.skillSlugs.map((slug) => ({
-          schoolId: profile.id,
-          skillId: slug,
-          weight: 5,
-        }))
-      );
+    await db.insert(schoolSkills).values(
+      options.skillSlugs.map((slug) => ({
+        schoolId: profile.id,
+        skillId: slug,
+        weight: 5,
+      }))
+    );
   }
   for (const styleSlug of options.styleSlugs ?? []) {
     await db
@@ -155,6 +168,39 @@ test.group("Recommended programs skill gating", (group) => {
     await db.execute(sql`truncate table ${styles} cascade`);
     await db.execute(sql`truncate table ${sports} cascade`);
     await seedCatalog();
+    await cache.deleteMany({
+      keys: [PROGRAM_CANDIDATES_CACHE_KEY, SKILL_RARITY_CACHE_KEY],
+    });
+  });
+
+  test("a school the dancer just followed drops out on the next call while the school pool is cached", async ({
+    assert,
+  }) => {
+    const school = await createSchool({
+      name: "Matching U",
+      location: "CA",
+      gpa: 3.0,
+      skillSlugs: DANCER_SKILLS.slice(0, 5),
+      styleSlugs: ["jazz"],
+    });
+    const dancer = await createDancer({ premium: true });
+    const service = new Service(new DatabaseService());
+
+    const before = await service.execute(dancer.id);
+    assert.include(
+      before.map((r) => r.id),
+      school.id
+    );
+
+    await db
+      .insert(follows)
+      .values({ dancerId: dancer.id, schoolId: school.id });
+
+    const after = await service.execute(dancer.id);
+    assert.notInclude(
+      after.map((r) => r.id),
+      school.id
+    );
   });
 
   test("excludes an in-state, GPA-met school the dancer shares no skills with", async ({
@@ -219,13 +265,25 @@ test.group("Recommended programs skill gating", (group) => {
       .returning();
     const [profile] = await db
       .insert(dancerProfiles)
-      .values({ userId: user.id, birthday: "2008-01-01", location: "CA", gpa: 3.8 })
+      .values({
+        userId: user.id,
+        birthday: "2008-01-01",
+        location: "CA",
+        gpa: 3.8,
+      })
       .returning();
+    await db.insert(dancerSkills).values(
+      DANCER_SKILLS.slice(0, 3).map((slug) => ({
+        dancerId: profile.id,
+        skillId: slug,
+      }))
+    );
     await db
-      .insert(dancerSkills)
-      .values(DANCER_SKILLS.slice(0, 3).map((slug) => ({ dancerId: profile.id, skillId: slug })));
-    await db.insert(dancerStyles).values({ dancerId: profile.id, styleId: "jazz" });
-    await db.insert(dancerSports).values({ dancerId: profile.id, sportId: "cheer" });
+      .insert(dancerStyles)
+      .values({ dancerId: profile.id, styleId: "jazz" });
+    await db
+      .insert(dancerSports)
+      .values({ dancerId: profile.id, sportId: "cheer" });
 
     const service = new Service(new DatabaseService());
     const results = await service.execute(profile.id, { limit: 10 });
