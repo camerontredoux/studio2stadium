@@ -1,6 +1,6 @@
 import type { FilterValue } from "@/components/shared/filters/types";
-import { $api } from "@/lib/api/client";
-import { keepPreviousData } from "@tanstack/react-query";
+import { $api, client } from "@/lib/api/client";
+import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
 
 export const exploreQueries = {
   schoolsFilters: () =>
@@ -18,22 +18,22 @@ export const exploreQueries = {
       { staleTime: Infinity, gcTime: Infinity },
     ),
   schools: (search?: Record<string, FilterValue>) => {
-    return $api.queryOptions(
-      "get",
-      "/schools",
-      {
-        params: {
-          query: {
-            ...search,
-          },
-        },
+    const query = { ...search };
+    return infiniteQueryOptions({
+      queryKey: ["get", "/schools", "pages", query] as const,
+      queryFn: async ({ pageParam }) => {
+        const { data, error } = await client.GET("/schools", {
+          params: { query: { ...query, page: pageParam } },
+        });
+        if (error) throw error;
+        return data;
       },
-      {
-        staleTime: Infinity,
-        gcTime: Infinity,
-        placeholderData: keepPreviousData,
-      },
-    );
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
+      staleTime: Infinity,
+      gcTime: Infinity,
+      placeholderData: keepPreviousData,
+    });
   },
   dancers: (search?: Record<string, FilterValue>) => {
     return $api.queryOptions(

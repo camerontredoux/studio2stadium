@@ -56,7 +56,46 @@ type PaginatedResponse = {
   nextCursor: string | null;
 };
 
+type NotificationRow = typeof notifications.$inferSelect;
+
+type Actor = NonNullable<EnrichedNotification["actor"]>;
+
+type Lookups = {
+  dancers: Map<string, Actor>;
+  schools: Map<string, Actor>;
+  users: Map<string, Actor>;
+  events: Map<string, { id: string; title: string }>;
+  posts: Map<string, { id: string; title: string; slug: string }>;
+  libraryVideos: Map<string, { id: string; title: string; category: string }>;
+};
+
 const PAGE_SIZE = 20;
+
+function personActor(user: {
+  firstName: string;
+  lastName: string;
+  username: string;
+  avatar: string | null;
+}): Actor {
+  return {
+    name: `${user.firstName} ${user.lastName}`,
+    username: user.username,
+    avatar: imageUrl(user.avatar, "avatar"),
+    profileUrl: `/${user.username}`,
+  };
+}
+
+function schoolActor(school: {
+  name: string;
+  user: { username: string; avatar: string | null };
+}): Actor {
+  return {
+    name: school.name,
+    username: school.user.username,
+    avatar: imageUrl(school.user.avatar, "avatar"),
+    profileUrl: `/explore/${school.user.username}`,
+  };
+}
 
 @inject()
 export class Service {
@@ -66,7 +105,6 @@ export class Service {
 
     const cursorDate = cursor ? new Date(cursor) : null;
 
-    // Build conditions for user notifications
     const conditions = [
       eq(notifications.userId, userId),
       gte(notifications.createdAt, thirtyDaysAgo),
@@ -88,20 +126,12 @@ export class Service {
       ? userNotifs.slice(0, PAGE_SIZE)
       : userNotifs;
 
-    const enriched: EnrichedNotification[] = [];
+    const lookups = await this.loadLookups(notificationsToProcess);
 
-    for (const notif of notificationsToProcess) {
-      const content = notif.content as NotificationContent;
-      const result = await this.enrichNotification(
-        notif.id,
-        content,
-        notif.createdAt,
-        notif.seenAt !== null
-      );
-      if (result) {
-        enriched.push(result);
-      }
-    }
+    const enriched = notificationsToProcess.flatMap((notif) => {
+      const result = this.enrichNotification(notif, lookups);
+      return result ? [result] : [];
+    });
 
     const lastNotification = enriched[enriched.length - 1];
     const nextCursor =
@@ -112,382 +142,326 @@ export class Service {
     return { data: enriched, nextCursor };
   }
 
-  private async enrichNotification(
-    id: string,
-    content: NotificationContent,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification | null> {
+  /**
+   * Loads every dancer, school, user, event, post and library video the page
+   * refers to, one query per kind, so the page costs a fixed number of
+   * queries however many rows it holds.
+   */
+  private async loadLookups(rows: NotificationRow[]): Promise<Lookups> {
+    const ids = {
+      dancers: new Set<string>(),
+      schools: new Set<string>(),
+      users: new Set<string>(),
+      events: new Set<string>(),
+      posts: new Set<string>(),
+      libraryVideos: new Set<string>(),
+    };
+
+    for (const row of rows) {
+      const content = row.content as NotificationContent;
+      switch (content.type) {
+        case "school.interest":
+        case "school.spotlight":
+        case "school.followed":
+        case "crv.submission":
+        case "dancer.image-uploaded":
+        case "dancer.video-uploaded":
+        case "dancer.reference-added":
+        case "dancer.achievement-added":
+          ids.dancers.add(content.dancerId);
+          break;
+        case "dancer.favorite":
+        case "dancer.profile-viewed":
+        case "dancer.prospect-status":
+        case "school.image-uploaded":
+        case "school.video-uploaded":
+        case "school.approved":
+          ids.schools.add(content.schoolId);
+          break;
+        case "school.event-created":
+          ids.schools.add(content.schoolId);
+          ids.events.add(content.eventId);
+          break;
+        case "event.attended":
+          ids.users.add(content.userId);
+          ids.events.add(content.eventId);
+          break;
+        case "blog.post-created":
+          ids.posts.add(content.postId);
+          break;
+        case "library.video-added":
+          ids.libraryVideos.add(content.videoId);
+          break;
+      }
+    }
+
+    const [dancers, schools, users, events, posts, libraryVideos] =
+      await Promise.all([
+        ids.dancers.size
+          ? db.query.dancerProfiles.findMany({
+              where: { id: { in: [...ids.dancers] } },
+              columns: { id: true },
+              with: {
+                user: {
+                  columns: {
+                    firstName: true,
+                    lastName: true,
+                    username: true,
+                    avatar: true,
+                  },
+                },
+              },
+            })
+          : [],
+        ids.schools.size
+          ? db.query.schoolProfiles.findMany({
+              where: { id: { in: [...ids.schools] } },
+              columns: { id: true, name: true },
+              with: { user: { columns: { username: true, avatar: true } } },
+            })
+          : [],
+        ids.users.size
+          ? db.query.users.findMany({
+              where: { id: { in: [...ids.users] } },
+              columns: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                username: true,
+                avatar: true,
+              },
+            })
+          : [],
+        ids.events.size
+          ? db.query.danceEvents.findMany({
+              where: { id: { in: [...ids.events] } },
+              columns: { id: true, title: true },
+            })
+          : [],
+        ids.posts.size
+          ? db.query.posts.findMany({
+              where: { id: { in: [...ids.posts] } },
+              columns: { id: true, title: true, slug: true },
+            })
+          : [],
+        ids.libraryVideos.size
+          ? db.query.library.findMany({
+              where: { id: { in: [...ids.libraryVideos] } },
+              columns: { id: true, title: true, category: true },
+            })
+          : [],
+      ]);
+
+    return {
+      dancers: new Map(
+        dancers.flatMap((d) => (d.user ? [[d.id, personActor(d.user)]] : []))
+      ),
+      schools: new Map(
+        schools.flatMap((s) =>
+          s.user ? [[s.id, schoolActor({ name: s.name, user: s.user })]] : []
+        )
+      ),
+      users: new Map(users.map((u) => [u.id, personActor(u)])),
+      events: new Map(events.map((e) => [e.id, e])),
+      posts: new Map(posts.map((p) => [p.id, p])),
+      libraryVideos: new Map(libraryVideos.map((v) => [v.id, v])),
+    };
+  }
+
+  private enrichNotification(
+    notif: NotificationRow,
+    lookups: Lookups
+  ): EnrichedNotification | null {
+    const content = notif.content as NotificationContent;
+    const base = {
+      id: notif.id,
+      type: content.type,
+      createdAt: notif.createdAt,
+      read: notif.seenAt !== null,
+    };
+
+    const fromDancer = (
+      dancerId: string,
+      options: {
+        message: string;
+        link?: string;
+        metadata?: Record<string, unknown>;
+      }
+    ): EnrichedNotification | null => {
+      const actor = lookups.dancers.get(dancerId);
+      if (!actor) return null;
+      return {
+        ...base,
+        actor,
+        message: options.message,
+        link: options.link ?? actor.profileUrl,
+        metadata: options.metadata,
+      };
+    };
+
+    const fromSchool = (
+      schoolId: string,
+      options: { message: string; metadata?: Record<string, unknown> }
+    ): EnrichedNotification | null => {
+      const actor = lookups.schools.get(schoolId);
+      if (!actor) return null;
+      return {
+        ...base,
+        actor,
+        message: options.message,
+        link: actor.profileUrl,
+        metadata: options.metadata,
+      };
+    };
+
+    const eventMetadata = (eventId: string) => {
+      const event = lookups.events.get(eventId);
+      return {
+        event,
+        metadata: {
+          eventId,
+          eventTitle: event?.title,
+          eventLink: event ? `/events/${event.id}` : null,
+        },
+      };
+    };
+
     switch (content.type) {
       case "school.interest":
-        return this.enrichDancerNotification(
-          id,
-          content.type,
-          content.dancerId,
-          createdAt,
-          read,
-          {
-            message: "showed interest in your school",
-          }
-        );
+        return fromDancer(content.dancerId, {
+          message: "showed interest in your school",
+        });
 
       case "school.spotlight":
-        return this.enrichDancerNotification(
-          id,
-          content.type,
-          content.dancerId,
-          createdAt,
-          read,
-          {
-            message: "sent your program a Priority Spotlight",
-            link: `/recruiting/priority-spotlights`,
-          }
-        );
+        return fromDancer(content.dancerId, {
+          message: "sent your program a Priority Spotlight",
+          link: `/recruiting/priority-spotlights`,
+        });
 
       case "dancer.favorite":
-        return this.enrichSchoolNotification(
-          id,
-          content.type,
-          content.schoolId,
-          createdAt,
-          read,
-          {
-            message: "added you to their favorites",
-            metadata: { platform: content.platform },
-          }
-        );
+        return fromSchool(content.schoolId, {
+          message: "added you to their favorites",
+          metadata: { platform: content.platform },
+        });
 
       case "school.followed":
-        return this.enrichDancerNotification(
-          id,
-          content.type,
-          content.dancerId,
-          createdAt,
-          read,
-          {
-            message: "followed your school",
-          }
-        );
+        return fromDancer(content.dancerId, {
+          message: "followed your school",
+        });
 
       case "crv.submission":
-        return this.enrichDancerNotification(
-          id,
-          content.type,
-          content.dancerId,
-          createdAt,
-          read,
-          {
-            message: "submitted a recruiting video",
-            link: `/recruiting/submissions`,
-            metadata: { videoId: content.videoId },
-          }
-        );
+        return fromDancer(content.dancerId, {
+          message: "submitted a recruiting video",
+          link: `/recruiting/submissions`,
+          metadata: { videoId: content.videoId },
+        });
 
       case "dancer.profile-viewed":
-        return this.enrichSchoolNotification(
-          id,
-          content.type,
-          content.schoolId,
-          createdAt,
-          read,
-          {
-            message: "viewed your profile",
-          }
-        );
+        return fromSchool(content.schoolId, {
+          message: "viewed your profile",
+        });
 
       case "dancer.prospect-status":
-        return this.enrichSchoolNotification(
-          id,
-          content.type,
-          content.schoolId,
-          createdAt,
-          read,
-          {
-            message: `updated your status to ${content.status}`,
-            metadata: { status: content.status },
-          }
-        );
+        return fromSchool(content.schoolId, {
+          message: `updated your status to ${content.status}`,
+          metadata: { status: content.status },
+        });
 
       case "dancer.image-uploaded":
       case "dancer.video-uploaded":
       case "dancer.reference-added":
       case "dancer.achievement-added":
-        return this.enrichDancerNotification(
-          id,
-          content.type,
-          content.dancerId,
-          createdAt,
-          read,
-          {
-            message: this.getProfileUpdateMessage(content.updateType),
-          }
-        );
+        return fromDancer(content.dancerId, {
+          message: this.getProfileUpdateMessage(content.updateType),
+        });
 
-      case "school.event-created":
-        return this.enrichSchoolNotificationWithEvent(
-          id,
-          content.type,
-          content.schoolId,
-          content.eventId,
-          createdAt,
-          read
-        );
+      case "school.event-created": {
+        const actor = lookups.schools.get(content.schoolId);
+        if (!actor) return null;
+        const { event, metadata } = eventMetadata(content.eventId);
+        return {
+          ...base,
+          actor,
+          message: "created a new event",
+          link: event ? `/events/${event.id}` : actor.profileUrl,
+          metadata,
+        };
+      }
 
       case "school.image-uploaded":
       case "school.video-uploaded":
-        return this.enrichSchoolNotification(
-          id,
-          content.type,
-          content.schoolId,
-          createdAt,
-          read,
-          {
-            message: `uploaded a new ${content.updateType}`,
-          }
-        );
+        return fromSchool(content.schoolId, {
+          message: `uploaded a new ${content.updateType}`,
+        });
 
-      case "event.attended":
-        return this.enrichEventAttendedNotification(
-          id,
-          content.type,
-          content.userId,
-          content.eventId,
-          createdAt,
-          read
-        );
+      case "event.attended": {
+        const actor = lookups.users.get(content.userId);
+        if (!actor) return null;
+        return {
+          ...base,
+          actor,
+          message: "is attending your event",
+          link: actor.profileUrl,
+          metadata: eventMetadata(content.eventId).metadata,
+        };
+      }
 
       case "video.ready":
-        return this.enrichVideoReadyNotification(
-          id,
-          content.type,
-          content.videoId,
-          createdAt,
-          read
-        );
+        return {
+          ...base,
+          actor: null,
+          message: "Your video has finished processing and is now live",
+          link: null,
+          metadata: { videoId: content.videoId },
+        };
 
       case "video.failed":
-        return this.enrichVideoFailedNotification(
-          id,
-          content.type,
-          content.errorMessage,
-          createdAt,
-          read
-        );
+        return {
+          ...base,
+          actor: null,
+          message: `Your video failed to process: ${content.errorMessage}`,
+          link: null,
+          metadata: { errorMessage: content.errorMessage },
+        };
 
-      case "school.approved":
-        return this.enrichSchoolApprovedNotification(
-          id,
-          content.schoolId,
-          createdAt,
-          read
-        );
+      case "school.approved": {
+        const actor = lookups.schools.get(content.schoolId);
+        if (!actor) return null;
+        return {
+          ...base,
+          actor,
+          message: "just joined the platform",
+          link: actor.profileUrl,
+        };
+      }
 
-      case "blog.post-created":
-        return this.enrichBlogPostCreatedNotification(
-          id,
-          content.postId,
-          createdAt,
-          read
-        );
+      case "blog.post-created": {
+        const post = lookups.posts.get(content.postId);
+        if (!post) return null;
+        return {
+          ...base,
+          actor: null,
+          message: `New blog post: ${post.title}`,
+          link: `/blog/${post.slug}`,
+          metadata: { postId: content.postId, slug: post.slug },
+        };
+      }
 
-      case "library.video-added":
-        return this.enrichLibraryVideoAddedNotification(
-          id,
-          content.videoId,
-          createdAt,
-          read
-        );
+      case "library.video-added": {
+        const video = lookups.libraryVideos.get(content.videoId);
+        if (!video) return null;
+        return {
+          ...base,
+          actor: null,
+          message: `New training video: ${video.title}`,
+          link: `/library/${video.category}`,
+          metadata: { videoId: content.videoId, category: video.category },
+        };
+      }
 
       default:
         return null;
     }
-  }
-
-  private async enrichDancerNotification(
-    id: string,
-    type: string,
-    dancerId: string,
-    createdAt: Date,
-    read: boolean,
-    options: {
-      message: string;
-      link?: string;
-      metadata?: Record<string, unknown>;
-    }
-  ): Promise<EnrichedNotification | null> {
-    const dancer = await db.query.dancerProfiles.findFirst({
-      where: { id: dancerId },
-      columns: { id: true },
-      with: {
-        user: {
-          columns: {
-            firstName: true,
-            lastName: true,
-            username: true,
-            avatar: true,
-          },
-        },
-      },
-    });
-
-    if (!dancer || !dancer.user) return null;
-
-    return {
-      id,
-      type,
-      createdAt,
-      read,
-      actor: {
-        name: `${dancer.user.firstName} ${dancer.user.lastName}`,
-        username: dancer.user.username,
-        avatar: imageUrl(dancer.user.avatar, "avatar"),
-        profileUrl: `/${dancer.user.username}`,
-      },
-      message: options.message,
-      link: options.link ?? `/${dancer.user.username}`,
-      metadata: options.metadata,
-    };
-  }
-
-  private async enrichSchoolNotification(
-    id: string,
-    type: string,
-    schoolId: string,
-    createdAt: Date,
-    read: boolean,
-    options: {
-      message: string;
-      link?: string;
-      metadata?: Record<string, unknown>;
-    }
-  ): Promise<EnrichedNotification | null> {
-    const school = await db.query.schoolProfiles.findFirst({
-      where: { id: schoolId },
-      columns: { id: true, name: true },
-      with: {
-        user: {
-          columns: {
-            username: true,
-            avatar: true,
-          },
-        },
-      },
-    });
-
-    if (!school || !school.user) return null;
-
-    return {
-      id,
-      type,
-      createdAt,
-      read,
-      actor: {
-        name: school.name,
-        username: school.user.username,
-        avatar: imageUrl(school.user.avatar, "avatar"),
-        profileUrl: `/explore/${school.user.username}`,
-      },
-      message: options.message,
-      link: options.link ?? `/explore/${school.user.username}`,
-      metadata: options.metadata,
-    };
-  }
-
-  private async enrichSchoolNotificationWithEvent(
-    id: string,
-    type: string,
-    schoolId: string,
-    eventId: string,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification | null> {
-    const [school, event] = await Promise.all([
-      db.query.schoolProfiles.findFirst({
-        where: { id: schoolId },
-        columns: { id: true, name: true },
-        with: {
-          user: {
-            columns: {
-              username: true,
-              avatar: true,
-            },
-          },
-        },
-      }),
-      db.query.danceEvents.findFirst({
-        where: { id: eventId },
-        columns: { id: true, title: true },
-      }),
-    ]);
-
-    if (!school || !school.user) return null;
-
-    return {
-      id,
-      type,
-      createdAt,
-      read,
-      actor: {
-        name: school.name,
-        username: school.user.username,
-        avatar: imageUrl(school.user.avatar, "avatar"),
-        profileUrl: `/explore/${school.user.username}`,
-      },
-      message: "created a new event",
-      link: event ? `/events/${event.id}` : `/explore/${school.user.username}`,
-      metadata: {
-        eventId,
-        eventTitle: event?.title,
-        eventLink: event ? `/events/${event.id}` : null,
-      },
-    };
-  }
-
-  private async enrichEventAttendedNotification(
-    id: string,
-    type: string,
-    attendeeUserId: string,
-    eventId: string,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification | null> {
-    const [user, event] = await Promise.all([
-      db.query.users.findFirst({
-        where: { id: attendeeUserId },
-        columns: {
-          firstName: true,
-          lastName: true,
-          username: true,
-          avatar: true,
-        },
-      }),
-      db.query.danceEvents.findFirst({
-        where: { id: eventId },
-        columns: { id: true, title: true },
-      }),
-    ]);
-
-    if (!user) return null;
-
-    return {
-      id,
-      type,
-      createdAt,
-      read,
-      actor: {
-        name: `${user.firstName} ${user.lastName}`,
-        username: user.username,
-        avatar: imageUrl(user.avatar, "avatar"),
-        profileUrl: `/${user.username}`,
-      },
-      message: "is attending your event",
-      link: `/${user.username}`,
-      metadata: {
-        eventId,
-        eventTitle: event?.title,
-        eventLink: event ? `/events/${event.id}` : null,
-      },
-    };
   }
 
   private getProfileUpdateMessage(updateType: string): string {
@@ -503,130 +477,5 @@ export class Service {
       default:
         return "updated their profile";
     }
-  }
-
-  private async enrichVideoReadyNotification(
-    id: string,
-    type: string,
-    videoId: string,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification> {
-    return {
-      id,
-      type,
-      createdAt,
-      read,
-      actor: null,
-      message: "Your video has finished processing and is now live",
-      link: null,
-      metadata: { videoId },
-    };
-  }
-
-  private async enrichVideoFailedNotification(
-    id: string,
-    type: string,
-    errorMessage: string,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification> {
-    return {
-      id,
-      type,
-      createdAt,
-      read,
-      actor: null,
-      message: `Your video failed to process: ${errorMessage}`,
-      link: null,
-      metadata: { errorMessage },
-    };
-  }
-
-  private async enrichSchoolApprovedNotification(
-    id: string,
-    schoolId: string,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification | null> {
-    const school = await db.query.schoolProfiles.findFirst({
-      where: { id: schoolId },
-      columns: { id: true, name: true },
-      with: {
-        user: {
-          columns: {
-            username: true,
-            avatar: true,
-          },
-        },
-      },
-    });
-
-    if (!school || !school.user) return null;
-
-    return {
-      id,
-      type: "school.approved",
-      createdAt,
-      read,
-      actor: {
-        name: school.name,
-        username: school.user.username,
-        avatar: imageUrl(school.user.avatar, "avatar"),
-        profileUrl: `/explore/${school.user.username}`,
-      },
-      message: "just joined the platform",
-      link: `/explore/${school.user.username}`,
-    };
-  }
-
-  private async enrichBlogPostCreatedNotification(
-    id: string,
-    postId: string,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification | null> {
-    const post = await db.query.posts.findFirst({
-      where: { id: postId },
-      columns: { id: true, title: true, slug: true, thumbnail: true },
-    });
-
-    if (!post) return null;
-
-    return {
-      id,
-      type: "blog.post-created",
-      createdAt,
-      read,
-      actor: null,
-      message: `New blog post: ${post.title}`,
-      link: `/blog/${post.slug}`,
-      metadata: { postId, slug: post.slug },
-    };
-  }
-
-  private async enrichLibraryVideoAddedNotification(
-    id: string,
-    videoId: string,
-    createdAt: Date,
-    read: boolean
-  ): Promise<EnrichedNotification | null> {
-    const video = await db.query.library.findFirst({
-      where: { id: videoId },
-      columns: { id: true, title: true, category: true },
-    });
-
-    if (!video) return null;
-
-    return {
-      id,
-      type: "library.video-added",
-      createdAt,
-      read,
-      actor: null,
-      message: `New training video: ${video.title}`,
-      link: `/library/${video.category}`,
-      metadata: { videoId, category: video.category },
-    };
   }
 }

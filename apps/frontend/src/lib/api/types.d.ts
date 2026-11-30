@@ -10491,6 +10491,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    name?: string | null;
                     location?: ("ID" | "OR" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "FL" | "GA" | "HI" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY") | null;
                     commonRecruiting?: (string | number | boolean) | null;
                     teamSelection?: ("recruitment" | "audition" | "hybrid") | null;
@@ -10499,6 +10500,7 @@ export interface paths {
                     sports?: string | null;
                     styles?: string | null;
                     following?: (string | number | boolean) | null;
+                    page?: (string | number) | null;
                     gpaRange?: Record<string, never>;
                     upcomingEvents?: (string | number | boolean) | null;
                 };
@@ -15440,18 +15442,21 @@ export interface components {
             key: string;
         };
         SchoolsResponse: {
-            id: string;
-            createdAt: string;
-            name: string;
-            username: string;
-            avatar: string | null;
-            location: string;
-            gpa: number | null;
-            division: string | null;
-            size: number | null;
-            events: number;
-            followers: number;
-        }[];
+            schools: {
+                id: string;
+                createdAt: string;
+                name: string;
+                username: string;
+                avatar: string | null;
+                location: string;
+                gpa: number | null;
+                division: string | null;
+                size: number | null;
+                events: number;
+                followers: number;
+            }[];
+            nextPage: number | null;
+        };
         SchoolsCheckavailabilityResponse: {
             available: boolean;
         };

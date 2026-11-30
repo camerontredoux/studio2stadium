@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { danceEvents } from "#database/schema/events";
 import { DatabaseService } from "#database/service";
 import cache from "@adonisjs/cache/services/main";
@@ -38,6 +39,7 @@ export class Service {
     );
 
     await cache.delete({ key: `schools:profile:${params.username}` });
+    await forgetSchoolLists();
 
     return { id: created.id };
   }
