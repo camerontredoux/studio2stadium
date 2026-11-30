@@ -1,4 +1,5 @@
 import { db } from "#database/connection";
+import { featuredPlacements } from "#database/schema/dancers";
 import { subscriptions } from "#database/schema/subscriptions";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
@@ -11,11 +12,15 @@ import {
   buyWeekPass,
   configurePlanPrices,
   createDancer,
+  createSchool,
   DAY_MS,
   subscribe,
 } from "#tests/helpers/premium";
 import { DeactivatePurchaseService } from "#modules/event-tiers/deactivation/service";
 import { ProvisionPurchaseService } from "#modules/event-tiers/provisioning/service";
+import { FulfillSpotlightService } from "#modules/dancers/fulfill-spotlight/service";
+import { Service as GetPrioritySpotlightsService } from "#modules/dancers/get-priority-spotlights/service";
+import { RevokeSpotlightService } from "#modules/dancers/revoke-spotlight/service";
 import { FulfillCheckoutService } from "#modules/subscriptions/fulfill-checkout/service";
 import { GetSubscriptionService } from "#modules/subscriptions/get-status/service";
 import { RevokeWeekPassService } from "#modules/subscriptions/revoke-week-pass/service";
@@ -75,7 +80,9 @@ test.group("Stripe checkout webhook", (group) => {
       new DeactivatePurchaseService(dbService),
       new FulfillCheckoutService(dbService),
       new RevokeWeekPassService(dbService),
-      new SyncSubscriptionService(dbService)
+      new SyncSubscriptionService(dbService),
+      new FulfillSpotlightService(dbService),
+      new RevokeSpotlightService(dbService)
     );
     const startedAtOf = async () => {
       const [row] = await db
@@ -114,7 +121,9 @@ test.group("Stripe checkout webhook", (group) => {
       new DeactivatePurchaseService(dbService),
       new FulfillCheckoutService(dbService),
       new RevokeWeekPassService(dbService),
-      new SyncSubscriptionService(dbService)
+      new SyncSubscriptionService(dbService),
+      new FulfillSpotlightService(dbService),
+      new RevokeSpotlightService(dbService)
     );
   }
 
@@ -194,6 +203,44 @@ test.group("Stripe checkout webhook", (group) => {
       .where(eq(weekPasses.userId, dancer.id));
     assert.lengthOf(rows, 1);
     assert.equal(rows[0]!.paymentIntentId, "pi_test_week_pass");
+  });
+
+  test("a Spotlight payment goes to Spotlight fulfilment and is not an Event Tier purchase", async ({
+    assert,
+  }) => {
+    const dbService = new DatabaseService();
+    const fulfilled: string[] = [];
+    const handlers = new WebhookHandlers(
+      dbService,
+      {
+        execute: async () => {
+          throw new Error("a Spotlight was provisioned as an Event Tier");
+        },
+      } as unknown as ProvisionPurchaseService,
+      new DeactivatePurchaseService(dbService),
+      new FulfillCheckoutService(dbService),
+      new RevokeWeekPassService(dbService),
+      new SyncSubscriptionService(dbService),
+      {
+        execute: async (session: { id: string }) => {
+          fulfilled.push(session.id);
+        },
+      } as unknown as FulfillSpotlightService,
+      new RevokeSpotlightService(dbService)
+    );
+
+    await handlers.checkoutSessionCompleted({
+      data: {
+        object: {
+          id: "cs_test_spotlight",
+          mode: "payment",
+          payment_status: "paid",
+          metadata: { purchase: "spotlight" },
+        },
+      },
+    } as unknown as Stripe.Event);
+
+    assert.deepEqual(fulfilled, ["cs_test_spotlight"]);
   });
 
   // A subscription.updated event for `subscriptionId` with this status.
@@ -382,6 +429,64 @@ test.group("Stripe checkout webhook", (group) => {
       subscribed: false,
       access: "free",
     });
+  });
+
+  test("a fully refunded or disputed Spotlight stops showing to the program", async ({
+    assert,
+  }) => {
+    const handlers = plansHandlers(
+      new ProvisionPurchaseService(new DatabaseService())
+    );
+    const dancer = await createDancer();
+    const refundedSchool = await createSchool();
+    const disputedSchool = await createSchool();
+    const [refundedPlacement, disputedPlacement] = await db
+      .insert(featuredPlacements)
+      .values(
+        [
+          [refundedSchool.id, "pi_spotlight_refunded"],
+          [disputedSchool.id, "pi_spotlight_disputed"],
+        ].map(([schoolId, paymentIntentId]) => ({
+          dancerId: dancer.profileId,
+          schoolId: schoolId!,
+          checkoutSessionId: `cs_${paymentIntentId}`,
+          paymentIntentId,
+          featuredUntil: new Date(Date.now() + 7 * DAY_MS),
+        }))
+      )
+      .returning();
+
+    await handlers.chargeRefunded(refunded("pi_spotlight_refunded", false));
+    assert.lengthOf(
+      await new GetPrioritySpotlightsService(new DatabaseService()).execute(
+        refundedSchool.id
+      ),
+      1
+    );
+
+    await handlers.chargeRefunded(refunded("pi_spotlight_refunded"));
+    await handlers.chargeDisputeCreated({
+      data: {
+        object: { id: "dp_spotlight", payment_intent: "pi_spotlight_disputed" },
+      },
+    } as unknown as Stripe.Event);
+
+    for (const [placement, schoolId] of [
+      [refundedPlacement!, refundedSchool.id],
+      [disputedPlacement!, disputedSchool.id],
+    ] as const) {
+      const [row] = await db
+        .select()
+        .from(featuredPlacements)
+        .where(eq(featuredPlacements.id, placement.id));
+      assert.isNotNull(row!.revokedAt);
+      assert.lengthOf(
+        await new GetPrioritySpotlightsService(new DatabaseService()).execute(
+          schoolId
+        ),
+        0
+      );
+    }
   });
 
   test("a disputed Week Pass ends that pass and leaves a subscription alone", async ({

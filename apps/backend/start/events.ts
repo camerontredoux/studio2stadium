@@ -11,6 +11,7 @@ import "#modules/schools/view-dancer/event"; //  profile viewed email + notifica
 // Dancer events
 import "#modules/dancers/common-recruiting/create-submission/event"; //  CRV submission notification
 import "#modules/dancers/engagement/favorite/event"; //  notification only
+import "#modules/dancers/fulfill-spotlight/event";
 import "#modules/dancers/profile/create-achievement/event"; //  achievement notification
 import "#modules/dancers/profile/create-dancer/event"; //  dancer welcome email
 import "#modules/dancers/profile/create-reference/event"; //  reference notification

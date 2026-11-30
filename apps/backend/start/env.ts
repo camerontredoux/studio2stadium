@@ -265,6 +265,7 @@ export default await Env.create(new URL("../", import.meta.url), {
   // refuses a plan whose Price is unset (see #shared/plans).
   STRIPE_PRICE_ID_SEASON_PASS: Env.schema.string.optional(),
   STRIPE_PRICE_ID_WEEK_PASS: Env.schema.string.optional(),
+  STRIPE_PRICE_ID_SPOTLIGHT: Env.schema.string.optional(),
 
   /*
   |----------------------------------------------------------

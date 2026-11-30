@@ -859,14 +859,14 @@
                   "type": "string",
                   "enum": [
                     "location",
+                    "gradYear",
                     "email",
                     "createdAt",
                     "username",
                     "firstName",
                     "lastName",
                     "verified",
-                    "gpa",
-                    "gradYear"
+                    "gpa"
                   ]
                 },
                 {
@@ -8964,6 +8964,57 @@
         "description": "Returns dancers recommended to the authenticated school based on how well they match the school's skill, style, sport, GPA, and location preferences"
       }
     },
+    "/dancers/priority-spotlights": {
+      "get": {
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersPriorityspotlightsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Get priority spotlights",
+        "description": "Returns dancers with an active paid Priority Spotlight placement featuring them to the authenticated school"
+      }
+    },
     "/dancers/me": {
       "patch": {
         "requestBody": {
@@ -9252,6 +9303,128 @@
         ],
         "summary": "Get dancer profile checklist",
         "description": "Returns the dancer's profile checklist"
+      }
+    },
+    "/dancers/me/spotlights": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Get my spotlights",
+        "description": "Returns the dancer's purchased Priority Spotlight placements with their schools and active state"
+      },
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DancersMeSpotlightsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsPostResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Send a spotlight",
+        "description": "Opens a Stripe Checkout Session for a 7-day Priority Spotlight placement featuring the dancer to a program; the placement starts once payment is confirmed"
+      }
+    },
+    "/dancers/me/spotlights/confirm": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DancersMeSpotlightsConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsConfirmResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Confirm a spotlight checkout",
+        "description": "Starts the Priority Spotlight placement for the dancer's paid Stripe Checkout Session without waiting for the webhook"
+      }
+    },
+    "/dancers/me/spotlights/price": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsPriceResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Get the spotlight price",
+        "description": "Returns the price of a Priority Spotlight from Stripe"
       }
     },
     "/dancers/submissions": {
@@ -14179,6 +14352,16 @@
             "createdAt": {
               "type": "string"
             },
+            "paymentIntentId": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "reference": {
               "type": "string"
             },
@@ -14226,16 +14409,6 @@
                 "isActive",
                 "startDate",
                 "endDate"
-              ]
-            },
-            "paymentIntentId": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
               ]
             },
             "amountTotal": {
@@ -14410,10 +14583,10 @@
           "required": [
             "id",
             "createdAt",
+            "paymentIntentId",
             "reference",
             "eventTier",
             "event",
-            "paymentIntentId",
             "amountTotal",
             "currency",
             "deactivatedAt",
@@ -17515,6 +17688,9 @@
       "OrgsIdEventsIdUploadIdPreviewResponse": {
         "type": "object",
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/UploadKind"
+          },
           "previewToken": {
             "type": "string"
           },
@@ -17535,9 +17711,6 @@
                 "reason"
               ]
             }
-          },
-          "kind": {
-            "$ref": "#/components/schemas/UploadKind"
           },
           "totalRows": {
             "type": "number"
@@ -17565,9 +17738,9 @@
           }
         },
         "required": [
+          "kind",
           "previewToken",
           "errors",
-          "kind",
           "totalRows",
           "acceptedRows",
           "willMatch",
@@ -23968,6 +24141,77 @@
           ]
         }
       },
+      "DancersPriorityspotlightsResponse": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
+            },
+            "avatar": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "location": {
+              "type": "string"
+            },
+            "gpa": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gradYear": {
+              "oneOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sentAt": {
+              "type": "string"
+            },
+            "featuredUntil": {
+              "type": "string"
+            },
+            "active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "username",
+            "avatar",
+            "location",
+            "gpa",
+            "gradYear",
+            "sentAt",
+            "featuredUntil",
+            "active"
+          ]
+        }
+      },
       "DancersMeRequest": {
         "type": "object",
         "properties": {
@@ -24301,6 +24545,118 @@
           "skillCount",
           "styles",
           "sports"
+        ]
+      },
+      "DancersMeSpotlightsResponse": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "schoolId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
+            },
+            "avatar": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sentAt": {
+              "type": "string"
+            },
+            "featuredUntil": {
+              "type": "string"
+            },
+            "nextEligibleAt": {
+              "type": "string"
+            },
+            "active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "schoolId",
+            "name",
+            "username",
+            "avatar",
+            "sentAt",
+            "featuredUntil",
+            "nextEligibleAt",
+            "active"
+          ]
+        }
+      },
+      "DancersMeSpotlightsRequest": {
+        "type": "object",
+        "properties": {
+          "schoolId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId"
+        ]
+      },
+      "DancersMeSpotlightsPostResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "DancersMeSpotlightsConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      },
+      "DancersMeSpotlightsConfirmResponse": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ]
+      },
+      "DancersMeSpotlightsPriceResponse": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
         ]
       },
       "DancersSubmissionsResponse": {

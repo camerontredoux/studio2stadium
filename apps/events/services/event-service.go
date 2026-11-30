@@ -124,6 +124,8 @@ func (s *EventService) ProcessQueueMessage(message *sqsT.Message) (*t.QueueMessa
 	// Dancer engagement events
 	case "school.interest":
 		err = s.HandleSchoolInterest(outboxEvent, &notifications)
+	case "school.spotlight":
+		err = s.HandleSchoolSpotlight(outboxEvent, &notifications)
 	case "dancer.favorite":
 		err = s.HandleDancerFavorite(outboxEvent, &notifications)
 	case "school.followed":

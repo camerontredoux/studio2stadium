@@ -36,6 +36,12 @@ type SchoolInterestPayload struct {
 	SchoolId string `json:"schoolId"`
 }
 
+type SchoolSpotlightPayload struct {
+	DancerId    string `json:"dancerId"`
+	SchoolId    string `json:"schoolId"`
+	PlacementId string `json:"placementId"`
+}
+
 // dancer.favorite - school favorites a dancer
 type DancerFavoritePayload struct {
 	SchoolId string `json:"schoolId"`
@@ -143,6 +149,11 @@ type VideoFailedPayload struct {
 // Additional fields contain minimal reference data for rendering
 
 type SchoolInterestContent struct {
+	Type     string `json:"type"`
+	DancerId string `json:"dancerId"`
+}
+
+type SchoolSpotlightContent struct {
 	Type     string `json:"type"`
 	DancerId string `json:"dancerId"`
 }

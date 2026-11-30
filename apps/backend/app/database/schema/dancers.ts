@@ -96,3 +96,51 @@ export const interests = pg.pgTable(
     pg.check("count <= 3", sql`${table.count} <= 3`),
   ]
 );
+
+export const featuredPlacements = pg.pgTable(
+  "featured_placements",
+  {
+    id: pg.uuid().primaryKey().defaultRandom(),
+    dancerId: pg
+      .uuid()
+      .notNull()
+      .references(() => dancerProfiles.id, { onDelete: "cascade" }),
+    schoolId: pg
+      .uuid()
+      .notNull()
+      .references(() => schoolProfiles.id, { onDelete: "cascade" }),
+    featuredUntil: pg.timestamp({ withTimezone: true }).notNull(),
+    checkoutSessionId: pg.text().notNull().unique(),
+    paymentIntentId: pg.text(),
+    revokedAt: pg.timestamp({ withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    // The school-facing lookup filters by school and an active window.
+    pg.index().on(table.schoolId, table.featuredUntil),
+    // The dancer-facing lookup lists a dancer's sends newest-first and backs the
+    // cooldown check (latest send per program).
+    pg.index().on(table.dancerId, table.schoolId, table.createdAt),
+  ]
+);
+
+export const spotlightRefunds = pg.pgTable("spotlight_refunds", {
+  id: pg.uuid().primaryKey().defaultRandom(),
+  dancerId: pg
+    .uuid()
+    .notNull()
+    .references(() => dancerProfiles.id, { onDelete: "cascade" }),
+  schoolId: pg
+    .uuid()
+    .notNull()
+    .references(() => schoolProfiles.id, { onDelete: "cascade" }),
+  checkoutSessionId: pg.text().notNull().unique(),
+  paymentIntentId: pg.text().notNull(),
+  stripeRefundId: pg.text().notNull(),
+  reason: pg.text().notNull(),
+  coveringPlacementId: pg
+    .uuid()
+    .notNull()
+    .references(() => featuredPlacements.id, { onDelete: "cascade" }),
+  createdAt: timestamps.createdAt,
+});

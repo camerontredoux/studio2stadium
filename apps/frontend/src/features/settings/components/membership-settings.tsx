@@ -302,7 +302,7 @@ function useConfirmReturnFromCheckout() {
   });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { mutate } = useConfirmCheckout();
+  const { mutateAsync } = useConfirmCheckout();
   // StrictMode runs effects twice in development; confirm once.
   const confirmed = useRef<string | null>(null);
 
@@ -310,32 +310,27 @@ function useConfirmReturnFromCheckout() {
     if (!session_id || confirmed.current === session_id) return;
     confirmed.current = session_id;
 
-    mutate(
-      { body: { sessionId: session_id } },
-      {
-        onSuccess: async (status) => {
-          queryClient.setQueryData(
-            sessionQueries.subscribed().queryKey,
-            status,
-          );
-          // Limits and gated screens were cached under the old plan.
-          await queryClient.invalidateQueries();
-          if (status.subscribed) {
-            toastManager.add({
-              title: `You're on the ${PLAN_NAMES[status.plan]} plan`,
-              type: "success",
-            });
-          }
-        },
-        onError: toastApiError,
-        onSettled: () => {
-          navigate({
-            to: "/settings/membership",
-            search: {},
-            replace: true,
+    // StrictMode remounts in development, which drops callbacks passed to
+    // mutate(); the promise settles either way.
+    mutateAsync({ body: { sessionId: session_id } })
+      .then(async (status) => {
+        queryClient.setQueryData(sessionQueries.subscribed().queryKey, status);
+        // Limits and gated screens were cached under the old plan.
+        await queryClient.invalidateQueries();
+        if (status.subscribed) {
+          toastManager.add({
+            title: `You're on the ${PLAN_NAMES[status.plan]} plan`,
+            type: "success",
           });
-        },
-      },
-    );
-  }, [session_id, mutate, navigate, queryClient]);
+        }
+      })
+      .catch(toastApiError)
+      .finally(() => {
+        navigate({
+          to: "/settings/membership",
+          search: {},
+          replace: true,
+        });
+      });
+  }, [session_id, mutateAsync, navigate, queryClient]);
 }

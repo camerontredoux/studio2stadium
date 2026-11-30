@@ -115,7 +115,7 @@ names come from `apps/backend/start/env.ts`.
 | `SQS_ACCESS_KEY_ID`, `SQS_SECRET_ACCESS_KEY` | Preferably an IAM user that can use only the staging queues. |
 | `R2_BUCKET` | `s2s-staging`. Prod's bucket would let staging delete or overwrite prod files. |
 | `R2_KEY`, `R2_SECRET` | An R2 API token with Object Read & Write on `s2s-staging` only (Cloudflare dashboard, R2, Manage API tokens). Prod's token can also write prod's buckets. |
-| `STRIPE_PRICE_ID_SEASON_PASS`, `STRIPE_PRICE_ID_WEEK_PASS` | Test-mode price ids. |
+| `STRIPE_PRICE_ID_SEASON_PASS`, `STRIPE_PRICE_ID_WEEK_PASS`, `STRIPE_PRICE_ID_SPOTLIGHT` | Test-mode price ids. |
 | `CLOUDFLARE_WEBHOOK_URL` | `https://api-staging.studio2stadium.com/cloudflare/stream/webhook`. It has no effect. See "Known limitations". |
 | `CLOUDFLARE_DEPLOY_HOOK` | Deploy hook for the `staging` branch of the marketing Pages project. See "Known limitations". |
 | `MAIL_TO_ADDRESS` | An allowlisted inbox. Contact and feedback mail goes here, and the allowlist drops any other address. |

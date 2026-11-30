@@ -22,6 +22,10 @@ export type OutboxEntry =
       payload: { dancerId: string; schoolId: string; videoId: string };
     }
   | {
+      type: "school.spotlight";
+      payload: { dancerId: string; schoolId: string; placementId: string };
+    }
+  | {
       type: "dancer.profile-viewed";
       payload: { dancerId: string; schoolId: string };
     }
@@ -55,8 +59,11 @@ export type OutboxEntry =
     };
 
 export class OutboxService {
-  async publish(entry: OutboxEntry): Promise<void> {
-    await db.insert(outbox).values({
+  async publish(
+    entry: OutboxEntry,
+    client: Pick<typeof db, "insert"> = db
+  ): Promise<void> {
+    await client.insert(outbox).values({
       type: entry.type,
       payload: entry.payload,
     });

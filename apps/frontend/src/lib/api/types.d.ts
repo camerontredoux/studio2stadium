@@ -993,7 +993,7 @@ export interface paths {
                 query?: {
                     limit?: (string | number) | null;
                     page?: (string | number) | null;
-                    sortBy?: ("location" | "email" | "createdAt" | "username" | "firstName" | "lastName" | "verified" | "gpa" | "gradYear") | null;
+                    sortBy?: ("location" | "gradYear" | "email" | "createdAt" | "username" | "firstName" | "lastName" | "verified" | "gpa") | null;
                     sortDirection?: ("asc" | "desc") | null;
                 };
                 header?: never;
@@ -8280,6 +8280,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dancers/priority-spotlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get priority spotlights
+         * @description Returns dancers with an active paid Priority Spotlight placement featuring them to the authenticated school
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: (string | number) | null;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersPriorityspotlightsResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dancers/me": {
         parameters: {
             query?: never;
@@ -8702,6 +8752,172 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dancers/me/spotlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my spotlights
+         * @description Returns the dancer's purchased Priority Spotlight placements with their schools and active state
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Send a spotlight
+         * @description Opens a Stripe Checkout Session for a 7-day Priority Spotlight placement featuring the dancer to a program; the placement starts once payment is confirmed
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DancersMeSpotlightsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsPostResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dancers/me/spotlights/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a spotlight checkout
+         * @description Starts the Priority Spotlight placement for the dancer's paid Stripe Checkout Session without waiting for the webhook
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DancersMeSpotlightsConfirmRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsConfirmResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dancers/me/spotlights/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the spotlight price
+         * @description Returns the price of a Priority Spotlight from Stripe
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsPriceResponse"];
                     };
                 };
             };
@@ -12957,6 +13173,7 @@ export interface components {
         AdminEventtierpurchasesResponse: {
             id: string;
             createdAt: string;
+            paymentIntentId: string | null;
             reference: string;
             /** @enum {string} */
             eventTier: "core" | "regional" | "national" | "enterprise";
@@ -12969,7 +13186,6 @@ export interface components {
                 startDate: string;
                 endDate: string;
             };
-            paymentIntentId: string | null;
             amountTotal: number | null;
             currency: string | null;
             deactivatedAt: string | null;
@@ -13565,12 +13781,12 @@ export interface components {
             file: Record<string, never>;
         };
         OrgsIdEventsIdUploadIdPreviewResponse: {
+            kind: components["schemas"]["UploadKind"];
             previewToken: string;
             errors: {
                 row: number;
                 reason: string;
             }[];
-            kind: components["schemas"]["UploadKind"];
             totalRows: number;
             acceptedRows: number;
             willMatch: number;
@@ -14739,6 +14955,18 @@ export interface components {
             sameState: boolean;
             meetsGpaRequirement: boolean;
         }[];
+        DancersPriorityspotlightsResponse: {
+            id: string;
+            name: string;
+            username: string;
+            avatar: string | null;
+            location: string;
+            gpa: number | null;
+            gradYear: number | null;
+            sentAt: string;
+            featuredUntil: string;
+            active: boolean;
+        }[];
         DancersMeRequest: {
             birthday?: string | null;
             location?: string | null;
@@ -14792,6 +15020,33 @@ export interface components {
             skillCount: number;
             styles: boolean;
             sports: boolean;
+        };
+        DancersMeSpotlightsResponse: {
+            id: string;
+            schoolId: string;
+            name: string;
+            username: string;
+            avatar: string | null;
+            sentAt: string;
+            featuredUntil: string;
+            nextEligibleAt: string;
+            active: boolean;
+        }[];
+        DancersMeSpotlightsRequest: {
+            schoolId: string;
+        };
+        DancersMeSpotlightsPostResponse: {
+            url: string;
+        };
+        DancersMeSpotlightsConfirmRequest: {
+            sessionId: string;
+        };
+        DancersMeSpotlightsConfirmResponse: {
+            sent: boolean;
+        };
+        DancersMeSpotlightsPriceResponse: {
+            amount: number;
+            currency: string;
         };
         DancersSubmissionsResponse: {
             id: string;
