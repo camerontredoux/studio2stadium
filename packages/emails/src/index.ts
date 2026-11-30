@@ -30,6 +30,11 @@ export {
 } from "./templates/ShowInterestEmail.js";
 
 export {
+  SpotlightSentEmail,
+  type SpotlightSentEmailProps,
+} from "./templates/SpotlightSentEmail.js";
+
+export {
   ProfileViewedEmail,
   type ProfileViewedEmailProps,
 } from "./templates/ProfileViewedEmail.js";

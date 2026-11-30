@@ -112,6 +112,7 @@ export const featuredPlacements = pg.pgTable(
     featuredUntil: pg.timestamp({ withTimezone: true }).notNull(),
     checkoutSessionId: pg.text().notNull().unique(),
     paymentIntentId: pg.text(),
+    revokedAt: pg.timestamp({ withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -122,3 +123,24 @@ export const featuredPlacements = pg.pgTable(
     pg.index().on(table.dancerId, table.schoolId, table.createdAt),
   ]
 );
+
+export const spotlightRefunds = pg.pgTable("spotlight_refunds", {
+  id: pg.uuid().primaryKey().defaultRandom(),
+  dancerId: pg
+    .uuid()
+    .notNull()
+    .references(() => dancerProfiles.id, { onDelete: "cascade" }),
+  schoolId: pg
+    .uuid()
+    .notNull()
+    .references(() => schoolProfiles.id, { onDelete: "cascade" }),
+  checkoutSessionId: pg.text().notNull().unique(),
+  paymentIntentId: pg.text().notNull(),
+  stripeRefundId: pg.text().notNull(),
+  reason: pg.text().notNull(),
+  coveringPlacementId: pg
+    .uuid()
+    .notNull()
+    .references(() => featuredPlacements.id, { onDelete: "cascade" }),
+  createdAt: timestamps.createdAt,
+});

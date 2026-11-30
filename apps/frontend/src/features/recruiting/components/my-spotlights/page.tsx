@@ -5,8 +5,14 @@ import { toastManager } from "@/components/ui/toast-manager";
 import { toastApiError } from "@/lib/api/errors";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { CalendarIcon, InfoIcon, PlusIcon, SendIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import {
+  CalendarIcon,
+  InfoIcon,
+  PlusIcon,
+  SendIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useConfirmSpotlight } from "../../api/mutations";
 import { recruitingQueries } from "../../api/queries";
 import { SendSpotlightDialog } from "./send-spotlight-dialog";
@@ -43,6 +49,23 @@ function formatShort(iso: string): string {
   return `${months[month - 1]} ${day}`;
 }
 
+function CardLine({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <span className="flex items-start gap-2">
+      <span className="flex h-5 shrink-0 items-center">
+        <Icon className="text-brand size-3.5" />
+      </span>
+      <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
+
 function SpotlightCard({ spotlight }: { spotlight: Spotlight }) {
   return (
     <div className="bg-card border-brand/30 from-brand/5 flex gap-3 rounded-2xl border bg-linear-to-br to-transparent p-4">
@@ -60,8 +83,10 @@ function SpotlightCard({ spotlight }: { spotlight: Spotlight }) {
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="truncate font-semibold">{spotlight.name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 font-semibold break-words">
+            {spotlight.name}
+          </h3>
           <Badge
             variant={spotlight.active ? "success" : "outline"}
             className="shrink-0 rounded-full"
@@ -70,20 +95,16 @@ function SpotlightCard({ spotlight }: { spotlight: Spotlight }) {
           </Badge>
         </div>
         <div className="text-muted-foreground flex flex-col gap-1 text-sm">
-          <span className="flex items-center gap-2">
-            <CalendarIcon className="text-brand size-3.5 shrink-0" />
+          <CardLine icon={CalendarIcon}>
             Sent {formatShort(spotlight.sentAt)}
-          </span>
-          <span className="flex items-center gap-2">
-            <CalendarIcon className="text-brand size-3.5 shrink-0" />
-            {spotlight.active ? "Active" : "Expired"} placement:{" "}
-            {formatShort(spotlight.sentAt)} –{" "}
+          </CardLine>
+          <CardLine icon={CalendarIcon}>
+            Featured {formatShort(spotlight.sentAt)} –{" "}
             {formatShort(spotlight.featuredUntil)}
-          </span>
-          <span className="flex items-center gap-2">
-            <SendIcon className="text-brand size-3.5 shrink-0" />
+          </CardLine>
+          <CardLine icon={SendIcon}>
             Can spotlight again {formatShort(spotlight.nextEligibleAt)}
-          </span>
+          </CardLine>
         </div>
       </div>
     </div>
@@ -185,7 +206,7 @@ export function MySpotlightsPage() {
               />
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3">
               {active.map((s) => (
                 <SpotlightCard key={s.id} spotlight={s} />
               ))}
@@ -199,7 +220,7 @@ export function MySpotlightsPage() {
               No past spotlights yet.
             </p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3">
               {history.map((s) => (
                 <SpotlightCard key={s.id} spotlight={s} />
               ))}

@@ -3,7 +3,7 @@ import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
 import { imageUrl } from "#utils/image-url";
 import { inject } from "@adonisjs/core";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 type PrioritySpotlight = {
   id: string;
@@ -52,7 +52,12 @@ export class Service {
           eq(dancerProfiles.id, featuredPlacements.dancerId)
         )
         .innerJoin(users, eq(users.id, dancerProfiles.userId))
-        .where(eq(featuredPlacements.schoolId, schoolProfileId))
+        .where(
+          and(
+            eq(featuredPlacements.schoolId, schoolProfileId),
+            isNull(featuredPlacements.revokedAt)
+          )
+        )
         .orderBy(desc(featuredPlacements.createdAt))
         .limit(options.limit ?? 50)
     );

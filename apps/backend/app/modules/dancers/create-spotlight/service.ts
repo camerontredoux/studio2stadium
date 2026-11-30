@@ -3,17 +3,16 @@ import { schoolProfiles } from "#database/schema/schools";
 import { DatabaseService } from "#database/service";
 import { E_BAD_REQUEST } from "#exceptions/bad-request";
 import { E_NOT_FOUND } from "#exceptions/not-found";
-import { SPOTLIGHT_PURCHASE } from "#modules/dancers/fulfill-spotlight/service";
+import {
+  SPOTLIGHT_COOLDOWN_MS,
+  SPOTLIGHT_PURCHASE,
+} from "#modules/dancers/fulfill-spotlight/service";
 import { spotlightPriceId } from "#modules/dancers/get-spotlight-price/service";
 import stripe from "#payments/stripe/main";
 import env from "#start/env";
 import { inject } from "@adonisjs/core";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { Validator } from "./validator.ts";
-
-// A dancer may send to the same program only once per 30 days, measured from
-// the moment the previous spotlight to that program was sent (not from expiry).
-const COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
 
 type Dancer = { userId: string; email: string; profileId: string };
 
@@ -43,7 +42,8 @@ export class Service {
         .where(
           and(
             eq(featuredPlacements.dancerId, dancer.profileId),
-            eq(featuredPlacements.schoolId, data.schoolId)
+            eq(featuredPlacements.schoolId, data.schoolId),
+            isNull(featuredPlacements.revokedAt)
           )
         )
         .orderBy(desc(featuredPlacements.createdAt))
@@ -51,7 +51,7 @@ export class Service {
     );
 
     if (latest) {
-      const eligibleAt = latest.sentAt.getTime() + COOLDOWN_MS;
+      const eligibleAt = latest.sentAt.getTime() + SPOTLIGHT_COOLDOWN_MS;
       if (eligibleAt > Date.now()) {
         throw new E_BAD_REQUEST(
           "You can send another spotlight to this program after the 30-day cooldown ends.",

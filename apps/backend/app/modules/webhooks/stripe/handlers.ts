@@ -18,6 +18,7 @@ import {
   FulfillCheckoutService,
   isWeekPassSession,
 } from "#modules/subscriptions/fulfill-checkout/service";
+import { RevokeSpotlightService } from "#modules/dancers/revoke-spotlight/service";
 import { RevokeWeekPassService } from "#modules/subscriptions/revoke-week-pass/service";
 import { SyncSubscriptionService } from "#modules/subscriptions/sync-subscription/service";
 import stripe from "#payments/stripe/main";
@@ -36,7 +37,8 @@ export default class WebhookHandlers {
     private fulfillCheckout: FulfillCheckoutService,
     private revokeWeekPass: RevokeWeekPassService,
     private syncSubscription: SyncSubscriptionService,
-    private fulfillSpotlight: FulfillSpotlightService
+    private fulfillSpotlight: FulfillSpotlightService,
+    private revokeSpotlight: RevokeSpotlightService
   ) {
     stripe.onEvent(
       "checkout.session.completed",
@@ -64,7 +66,8 @@ export default class WebhookHandlers {
     const session = event.data.object as Stripe.Checkout.Session;
 
     if (isSpotlightSession(session)) {
-      return await this.fulfillSpotlight.execute(session);
+      await this.fulfillSpotlight.execute(session);
+      return;
     }
 
     if (session.mode === "payment" && !isWeekPassSession(session)) {
@@ -101,8 +104,8 @@ export default class WebhookHandlers {
   }
 
   // A refunded or disputed Event Tier purchase stands its Org Event down and
-  // tells staff (ADR 0005); a refunded or disputed 1-Week Pass ends that
-  // pass. Translators only: reading the charge or dispute, deactivating and
+  // tells staff (ADR 0005); a refunded or disputed 1-Week Pass or Spotlight
+  // ends it. Translators only: reading the charge or dispute, deactivating and
   // revoking are each tested on their own. Both are idempotent, and the rule
   // for what counts (a full refund, or any dispute) is the same for both.
   // Payments that bought neither, such as Dancer subscriptions, are left alone.
@@ -111,6 +114,7 @@ export default class WebhookHandlers {
     const reversal = refundToDeactivation(charge);
     await this.eventTierPaymentReversed(reversal);
     await this.weekPassPaymentReversed(reversal);
+    await this.spotlightPaymentReversed(reversal);
   }
 
   async chargeDisputeCreated(event: Stripe.Event) {
@@ -118,6 +122,25 @@ export default class WebhookHandlers {
     const reversal = disputeToDeactivation(dispute);
     await this.eventTierPaymentReversed(reversal);
     await this.weekPassPaymentReversed(reversal);
+    await this.spotlightPaymentReversed(reversal);
+  }
+
+  async spotlightPaymentReversed(input: DeactivateInput | null) {
+    if (!input) return;
+
+    const revoked = await this.revokeSpotlight.execute(input.paymentIntentId);
+    if (!revoked) return;
+
+    logger.warn(
+      {
+        paymentIntentId: input.paymentIntentId,
+        reason: input.reason,
+        providerReference: input.providerReference,
+        placementId: revoked.id,
+        dancerId: revoked.dancerId,
+      },
+      "Spotlight payment reversed; Spotlight ended"
+    );
   }
 
   async weekPassPaymentReversed(input: DeactivateInput | null) {

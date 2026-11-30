@@ -39,6 +39,36 @@ func (s *EventService) HandleSchoolInterest(
 	return nil
 }
 
+func (s *EventService) HandleSchoolSpotlight(
+	outboxEvent *t.OutboxEvent,
+	notifications *[]*t.Notification,
+) error {
+	var payload t.SchoolSpotlightPayload
+	if err := outboxEvent.GetPayload(&payload); err != nil {
+		return err
+	}
+
+	school, err := s.store.GetSchoolProfile(payload.SchoolId)
+	if err != nil {
+		return err
+	}
+
+	content := t.SchoolSpotlightContent{
+		Type:     "school.spotlight",
+		DancerId: payload.DancerId,
+	}
+	contentJson, err := json.Marshal(content)
+	if err != nil {
+		return err
+	}
+
+	*notifications = []*t.Notification{{
+		UserId:  school.UserId,
+		Content: contentJson,
+	}}
+	return nil
+}
+
 // HandleDancerFavorite - school favorites a dancer
 // Notifies the dancer
 func (s *EventService) HandleDancerFavorite(

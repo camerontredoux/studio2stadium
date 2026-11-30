@@ -7,6 +7,7 @@ import { and, desc, eq, gte, lt } from "drizzle-orm";
 // Content types stored by the Go event processor
 type NotificationContent =
   | { type: "school.interest"; dancerId: string }
+  | { type: "school.spotlight"; dancerId: string }
   | { type: "dancer.favorite"; schoolId: string; platform: string }
   | { type: "school.followed"; dancerId: string }
   | { type: "crv.submission"; dancerId: string; videoId: string }
@@ -127,6 +128,19 @@ export class Service {
           read,
           {
             message: "showed interest in your school",
+          }
+        );
+
+      case "school.spotlight":
+        return this.enrichDancerNotification(
+          id,
+          content.type,
+          content.dancerId,
+          createdAt,
+          read,
+          {
+            message: "sent your program a Priority Spotlight",
+            link: `/recruiting/priority-spotlights`,
           }
         );
 
