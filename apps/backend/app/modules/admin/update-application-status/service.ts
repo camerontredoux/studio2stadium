@@ -1,5 +1,5 @@
 import { forgetSchoolLists } from "#shared/cache/list-cache";
-import { invalidateUserSessions } from "#auth/invalidate";
+import { refreshUserSessions } from "#auth/invalidate";
 import { schoolApplications } from "#database/schema/schools";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
@@ -51,7 +51,7 @@ export class Service {
     await forgetSchoolLists();
 
     // Force school to re-authenticate with updated status
-    await invalidateUserSessions(school.userId);
+    await refreshUserSessions(school.userId);
 
     if (status === "accepted") {
       SchoolApprovedEvent.dispatch({

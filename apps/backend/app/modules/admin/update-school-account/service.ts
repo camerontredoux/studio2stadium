@@ -1,4 +1,4 @@
-import { invalidateUserSessions } from "#auth/invalidate";
+import { refreshUserSessions } from "#auth/invalidate";
 import { DatabaseService } from "#database/service";
 import { Service as UpdateAccountService } from "#modules/users/update-account/service";
 import { inject } from "@adonisjs/core";
@@ -26,7 +26,7 @@ export class Service {
     }
 
     await this.updateAccount.execute(resolved.school.userId, accountData);
-    await invalidateUserSessions(resolved.school.userId);
+    await refreshUserSessions(resolved.school.userId);
     await invalidateSchoolProfileCache(resolved.school.username);
 
     return { success: true };
