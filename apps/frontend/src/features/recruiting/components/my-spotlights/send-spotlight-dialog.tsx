@@ -1,3 +1,4 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,9 +30,6 @@ import { type ReactElement, useCallback, useMemo, useState } from "react";
 import { recruitingQueries } from "../../api/queries";
 import { useSendSpotlight } from "../../api/mutations";
 
-// Internal S2S accounts that are not real programs a dancer can spotlight.
-const EXCLUDED_PROGRAM_USERNAMES = new Set(["S2SAdmin"]);
-
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
     month: "short",
@@ -53,6 +51,37 @@ function formatPrice({
   }).format(amount / 100);
 }
 
+type Program = { name: string; avatar: string | null };
+
+// Base UI's AvatarImage preloads its src with `new Image()`, which ignores
+// `loading="lazy"`, so a plain <img> sits over the initials instead.
+function ProgramAvatar({ name, avatar }: Program) {
+  return (
+    <Avatar className="relative size-5 text-[0.5rem]">
+      <AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
+      {avatar && (
+        <img
+          src={avatar}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
+    </Avatar>
+  );
+}
+
+function ProgramLabel({ program }: { program: Program | undefined }) {
+  if (!program) return null;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <ProgramAvatar {...program} />
+      <span className="truncate">{program.name}</span>
+    </span>
+  );
+}
+
 export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
   const [open, setOpen] = useState(false);
   const [schoolId, setSchoolId] = useState<string | null>(null);
@@ -71,18 +100,14 @@ export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
   // Base UI's Combobox feeds `items` and `programName` into memos that back
   // layout effects; a fresh array/function each render re-runs those effects
   // (setState → re-render → loop). Keep both stable, keyed on the query data.
-  const programName = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const s of schools ?? []) {
-      if (EXCLUDED_PROGRAM_USERNAMES.has(s.username)) continue;
-      map.set(s.id, s.name);
-    }
-    return map;
-  }, [schools]);
-  const programIds = useMemo(() => [...programName.keys()], [programName]);
+  const programsById = useMemo(
+    () => new Map((schools ?? []).map((s) => [s.id, s])),
+    [schools],
+  );
+  const programIds = useMemo(() => [...programsById.keys()], [programsById]);
   const labelForId = useCallback(
-    (id: string) => programName.get(id) ?? "",
-    [programName],
+    (id: string) => programsById.get(id)?.name ?? "",
+    [programsById],
   );
 
   const handleSend = () => {
@@ -147,7 +172,11 @@ export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
                 >
                   <ComboboxValue>
                     {(id: string | null) =>
-                      id ? labelForId(id) : "Choose a program"
+                      id ? (
+                        <ProgramLabel program={programsById.get(id)} />
+                      ) : (
+                        "Choose a program"
+                      )
                     }
                   </ComboboxValue>
                   <ChevronsUpDownIcon className="-me-1!" />
@@ -166,7 +195,7 @@ export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
                   <ComboboxList>
                     {(id: string) => (
                       <ComboboxItem key={id} value={id}>
-                        {labelForId(id)}
+                        <ProgramLabel program={programsById.get(id)} />
                       </ComboboxItem>
                     )}
                   </ComboboxList>
