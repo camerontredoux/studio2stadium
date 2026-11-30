@@ -28,6 +28,8 @@ export function VideoItem({
           <img
             src={video.thumbnail}
             alt={video.caption || "Video thumbnail"}
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover"
           />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-linear-to-t from-black/80 to-transparent">

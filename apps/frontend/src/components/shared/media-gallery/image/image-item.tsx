@@ -18,16 +18,6 @@ export function ImageItem({
   image: Image;
   showOwnerControls: boolean;
 }) {
-  const [isFullLoaded, setIsFullLoaded] = useState(false);
-
-  useEffect(() => {
-    if (image.mediaUrl) {
-      const img = new Image();
-      img.src = image.mediaUrl;
-      img.onload = () => setIsFullLoaded(true);
-    }
-  }, [image.mediaUrl]);
-
   if (!image.mediaUrl || !image.thumbnail) {
     return null;
   }
@@ -39,6 +29,8 @@ export function ImageItem({
           <img
             src={image.thumbnail}
             alt={image.caption || "Gallery image"}
+            loading="lazy"
+            decoding="async"
             className="size-full object-cover"
           />
           <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/50 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
@@ -49,15 +41,10 @@ export function ImageItem({
         className="max-w-7xl overflow-clip"
       >
         <DialogPanel className="h-full p-0">
-          <img
-            src={isFullLoaded ? image.mediaUrl : image.thumbnail}
+          <FullImage
+            mediaUrl={image.mediaUrl}
+            thumbnail={image.thumbnail}
             alt={image.caption || "Gallery image"}
-            className="absolute z-10 flex h-full w-full items-center justify-center object-contain"
-          />
-          <img
-            src={isFullLoaded ? image.mediaUrl : image.thumbnail}
-            alt={image.caption || "Gallery image"}
-            className="h-full w-full object-cover opacity-20 blur-md"
           />
         </DialogPanel>
         <DialogFooter>
@@ -70,5 +57,40 @@ export function ImageItem({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function FullImage({
+  mediaUrl,
+  thumbnail,
+  alt,
+}: {
+  mediaUrl: string;
+  thumbnail: string;
+  alt: string;
+}) {
+  const [isFullLoaded, setIsFullLoaded] = useState(false);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = mediaUrl;
+    img.onload = () => setIsFullLoaded(true);
+  }, [mediaUrl]);
+
+  const src = isFullLoaded ? mediaUrl : thumbnail;
+
+  return (
+    <>
+      <img
+        src={src}
+        alt={alt}
+        className="absolute z-10 flex h-full w-full items-center justify-center object-contain"
+      />
+      <img
+        src={src}
+        alt={alt}
+        className="h-full w-full object-cover opacity-20 blur-md"
+      />
+    </>
   );
 }
