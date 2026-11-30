@@ -10230,6 +10230,24 @@
                 }
               ]
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -25826,114 +25844,133 @@
         ]
       },
       "EventsResponse": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "events": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "date": {
-                    "type": "string"
-                  },
-                  "time": {
-                    "type": "string"
-                  },
-                  "organizer": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "events": {
+                  "type": "array",
+                  "items": {
                     "type": "object",
                     "properties": {
-                      "name": {
+                      "id": {
                         "type": "string"
                       },
-                      "thumbnail": {
-                        "oneOf": [
-                          {
+                      "date": {
+                        "type": "string"
+                      },
+                      "time": {
+                        "type": "string"
+                      },
+                      "organizer": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
+                          "thumbnail": {
+                            "oneOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
+                        },
+                        "required": [
+                          "name",
+                          "thumbnail"
                         ]
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "recruitment",
+                          "audition",
+                          "other",
+                          "rehearsal",
+                          "recital",
+                          "showcase",
+                          "competition",
+                          "class",
+                          "intensive",
+                          "workshop",
+                          "fundraiser",
+                          "combine",
+                          "convention",
+                          "clinic",
+                          "deadline",
+                          "performance",
+                          "camp"
+                        ]
+                      },
+                      "location": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "attendees": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        }
+                      },
+                      "saved": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
-                      "name",
-                      "thumbnail"
+                      "id",
+                      "date",
+                      "time",
+                      "organizer",
+                      "type",
+                      "location",
+                      "title",
+                      "attendees",
+                      "saved"
                     ]
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "recruitment",
-                      "audition",
-                      "other",
-                      "rehearsal",
-                      "recital",
-                      "showcase",
-                      "competition",
-                      "class",
-                      "intensive",
-                      "workshop",
-                      "fundraiser",
-                      "combine",
-                      "convention",
-                      "clinic",
-                      "deadline",
-                      "performance",
-                      "camp"
-                    ]
-                  },
-                  "location": {
-                    "type": "string"
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "attendees": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id"
-                      ]
-                    }
-                  },
-                  "saved": {
-                    "type": "boolean"
                   }
                 },
-                "required": [
-                  "id",
-                  "date",
-                  "time",
-                  "organizer",
-                  "type",
-                  "location",
-                  "title",
-                  "attendees",
-                  "saved"
-                ]
-              }
-            },
-            "month": {
-              "type": "string"
+                "month": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "events",
+                "month"
+              ]
             }
           },
-          "required": [
-            "events",
-            "month"
-          ]
-        }
+          "nextPage": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "months",
+          "nextPage"
+        ]
       },
       "EventsRequest": {
         "type": "object",

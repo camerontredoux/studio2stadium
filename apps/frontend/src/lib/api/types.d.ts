@@ -9880,6 +9880,7 @@ export interface paths {
                     date?: string | null;
                     location?: ("ID" | "OR" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "FL" | "GA" | "HI" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY") | null;
                     schoolName?: string | null;
+                    page?: (string | number) | null;
                 };
                 header?: never;
                 path?: never;
@@ -15294,25 +15295,28 @@ export interface components {
             }[];
         };
         EventsResponse: {
-            events: {
-                id: string;
-                date: string;
-                time: string;
-                organizer: {
-                    name: string;
-                    thumbnail: string | null;
-                };
-                /** @enum {string} */
-                type: "recruitment" | "audition" | "other" | "rehearsal" | "recital" | "showcase" | "competition" | "class" | "intensive" | "workshop" | "fundraiser" | "combine" | "convention" | "clinic" | "deadline" | "performance" | "camp";
-                location: string;
-                title: string;
-                attendees: {
+            months: {
+                events: {
                     id: string;
+                    date: string;
+                    time: string;
+                    organizer: {
+                        name: string;
+                        thumbnail: string | null;
+                    };
+                    /** @enum {string} */
+                    type: "recruitment" | "audition" | "other" | "rehearsal" | "recital" | "showcase" | "competition" | "class" | "intensive" | "workshop" | "fundraiser" | "combine" | "convention" | "clinic" | "deadline" | "performance" | "camp";
+                    location: string;
+                    title: string;
+                    attendees: {
+                        id: string;
+                    }[];
+                    saved: boolean;
                 }[];
-                saved: boolean;
+                month: string;
             }[];
-            month: string;
-        }[];
+            nextPage: number | null;
+        };
         EventsRequest: {
             website?: string | null;
             address?: string | null;
