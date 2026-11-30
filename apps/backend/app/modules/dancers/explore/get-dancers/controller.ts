@@ -1,3 +1,4 @@
+import { filteredListKey } from "#shared/cache/list-cache";
 import cache from "@adonisjs/cache/services/main";
 import { inject } from "@adonisjs/core";
 import { HttpContext } from "@adonisjs/core/http";
@@ -12,15 +13,24 @@ export default class GetDancersController {
 
     const payload = await ctx.request.validateUsing(validator);
 
-    if (Object.keys(payload).length || override) {
+    if (override || payload.following) {
       const dancers = await service.execute(payload, override, user.id);
       return ctx.response.ok(dancers);
     }
 
+    if (!Object.keys(payload).length) {
+      const dancers = await cache.getOrSet({
+        key: "dancers:list",
+        factory: () => service.execute(payload, override, user.id),
+        ttl: "10m",
+      });
+      return ctx.response.ok(dancers);
+    }
+
     const dancers = await cache.getOrSet({
-      key: "dancers:list",
+      key: filteredListKey("dancers:list", payload),
       factory: () => service.execute(payload, override, user.id),
-      ttl: "10m",
+      ttl: "2m",
     });
 
     return ctx.response.ok(dancers);

@@ -1,9 +1,12 @@
+import { dancerProfiles } from "#database/schema/dancers";
 import { isProfileAccountType, type AccountType } from "#database/schema/enums";
+import { favorites, follows } from "#database/schema/profiles";
+import { schoolProfiles } from "#database/schema/schools";
 import { DatabaseService } from "#database/service";
 import { imageUrl } from "#utils/image-url";
 import { videoThumbnailUrl, videoUrl } from "#utils/video-url";
 import { inject } from "@adonisjs/core";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 
 const PAGE_SIZE = 10;
 
@@ -43,13 +46,10 @@ export class Service {
       return { feed: [], nextCursor: undefined };
     }
 
-    const following = await this.getFollowing(type, userId);
-
-    if (following.length === 0) {
-      return { feed: [], nextCursor: undefined };
-    }
-
-    const feed = await this.getFeedWithContent(following, cursor);
+    const feed = await this.getFeedWithContent(
+      this.followedUserIds(type, userId),
+      cursor
+    );
     const items = this.mapFeedItems(feed, type);
     const nextCursor = this.calculateNextCursor(feed);
 
@@ -57,7 +57,7 @@ export class Service {
   }
 
   async getFeedWithContent(
-    following: string[],
+    followedUserIds: SQL,
     cursor?: string
   ): Promise<FeedRow[]> {
     return this.db.use(async (db) => {
@@ -94,10 +94,7 @@ export class Service {
         LEFT JOIN dancer_achievements a ON f.content_type = 'achievement' AND f.content_id = a.id
         LEFT JOIN dancer_references r ON f.content_type = 'reference' AND f.content_id = r.id
         LEFT JOIN school_profiles p ON f.content_type = 'profile' AND f.content_id = p.id
-        WHERE f.user_id IN (${sql.join(
-          following.map((id) => sql`${id}::uuid`),
-          sql`, `
-        )})
+        WHERE f.user_id IN (${followedUserIds})
         ${cursor ? sql`AND f.created_at < ${cursor}::timestamptz` : sql``}
         ORDER BY f.created_at DESC
         LIMIT ${PAGE_SIZE}
@@ -153,52 +150,25 @@ export class Service {
       : undefined;
   }
 
-  async getFollowing(type: "dancer" | "school", userId: string) {
+  /**
+   * The user ids whose posts fill this user's feed, as a subquery: the
+   * programs a dancer follows, or the dancers a school has favorited.
+   */
+  followedUserIds(type: "dancer" | "school", userId: string): SQL {
     return type === "dancer"
-      ? this.getDancerFollowing(userId)
-      : this.getSchoolFavorites(userId);
-  }
-
-  async getDancerFollowing(userId: string) {
-    const profile = await this.db.use((db) =>
-      db.query.dancerProfiles.findFirst({
-        where: { userId },
-        columns: {},
-        with: {
-          following: {
-            columns: { userId: true },
-          },
-        },
-      })
-    );
-    return profile?.following.map((f) => f.userId) ?? [];
-  }
-
-  async getSchoolFavorites(userId: string) {
-    const profile = await this.db.use((db) =>
-      db.query.schoolProfiles.findFirst({
-        where: { userId },
-        columns: { id: true },
-      })
-    );
-
-    if (!profile) return [];
-
-    // Query favorites directly to get dancer user IDs
-    const favorited = await this.db.use((db) =>
-      db.query.favorites.findMany({
-        where: { schoolId: profile.id },
-        columns: {},
-        with: {
-          dancer: {
-            columns: { userId: true },
-          },
-        },
-      })
-    );
-
-    return favorited
-      .filter((f) => f.dancer !== null)
-      .map((f) => f.dancer!.userId);
+      ? sql`
+          SELECT ${schoolProfiles.userId}
+          FROM ${follows}
+          JOIN ${schoolProfiles} ON ${schoolProfiles.id} = ${follows.schoolId}
+          JOIN ${dancerProfiles} ON ${dancerProfiles.id} = ${follows.dancerId}
+          WHERE ${dancerProfiles.userId} = ${userId}
+        `
+      : sql`
+          SELECT ${dancerProfiles.userId}
+          FROM ${favorites}
+          JOIN ${dancerProfiles} ON ${dancerProfiles.id} = ${favorites.dancerId}
+          JOIN ${schoolProfiles} ON ${schoolProfiles.id} = ${favorites.schoolId}
+          WHERE ${schoolProfiles.userId} = ${userId}
+        `;
   }
 }

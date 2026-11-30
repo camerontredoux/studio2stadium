@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_app/(routes)/events/")({
   },
   loader: ({ context: { queryClient }, deps: { search } }) => {
     queryClient.prefetchQuery(eventQueries.filters());
-    queryClient.prefetchQuery(eventQueries.events(search));
+    queryClient.prefetchInfiniteQuery(eventQueries.events(search));
     queryClient.prefetchQuery(eventQueries.globalEvents());
   },
   component: Page,

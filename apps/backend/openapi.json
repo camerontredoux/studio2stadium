@@ -10230,6 +10230,24 @@
                 }
               ]
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
           }
         ],
         "responses": {
@@ -10691,6 +10709,21 @@
       "get": {
         "parameters": [
           {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
             "name": "location",
             "in": "query",
             "required": false,
@@ -10875,6 +10908,24 @@
                     "string",
                     "number",
                     "boolean"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "number"
                   ]
                 },
                 {
@@ -14744,16 +14795,6 @@
       "AdminOrgsRequest": {
         "type": "object",
         "properties": {
-          "logoUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "primaryColor": {
             "oneOf": [
               {
@@ -14790,6 +14831,16 @@
               {
                 "type": "object",
                 "properties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logoKey": {
+            "oneOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -14909,16 +14960,6 @@
               }
             ]
           },
-          "logoUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "primaryColor": {
             "oneOf": [
               {
@@ -14955,6 +14996,16 @@
               {
                 "type": "object",
                 "properties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logoKey": {
+            "oneOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -25793,114 +25844,133 @@
         ]
       },
       "EventsResponse": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "events": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "date": {
-                    "type": "string"
-                  },
-                  "time": {
-                    "type": "string"
-                  },
-                  "organizer": {
+        "type": "object",
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "events": {
+                  "type": "array",
+                  "items": {
                     "type": "object",
                     "properties": {
-                      "name": {
+                      "id": {
                         "type": "string"
                       },
-                      "thumbnail": {
-                        "oneOf": [
-                          {
+                      "date": {
+                        "type": "string"
+                      },
+                      "time": {
+                        "type": "string"
+                      },
+                      "organizer": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
                             "type": "string"
                           },
-                          {
-                            "type": "null"
+                          "thumbnail": {
+                            "oneOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
+                        },
+                        "required": [
+                          "name",
+                          "thumbnail"
                         ]
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "recruitment",
+                          "audition",
+                          "other",
+                          "rehearsal",
+                          "recital",
+                          "showcase",
+                          "competition",
+                          "class",
+                          "intensive",
+                          "workshop",
+                          "fundraiser",
+                          "combine",
+                          "convention",
+                          "clinic",
+                          "deadline",
+                          "performance",
+                          "camp"
+                        ]
+                      },
+                      "location": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "attendees": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id"
+                          ]
+                        }
+                      },
+                      "saved": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
-                      "name",
-                      "thumbnail"
+                      "id",
+                      "date",
+                      "time",
+                      "organizer",
+                      "type",
+                      "location",
+                      "title",
+                      "attendees",
+                      "saved"
                     ]
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": [
-                      "recruitment",
-                      "audition",
-                      "other",
-                      "rehearsal",
-                      "recital",
-                      "showcase",
-                      "competition",
-                      "class",
-                      "intensive",
-                      "workshop",
-                      "fundraiser",
-                      "combine",
-                      "convention",
-                      "clinic",
-                      "deadline",
-                      "performance",
-                      "camp"
-                    ]
-                  },
-                  "location": {
-                    "type": "string"
-                  },
-                  "title": {
-                    "type": "string"
-                  },
-                  "attendees": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id"
-                      ]
-                    }
-                  },
-                  "saved": {
-                    "type": "boolean"
                   }
                 },
-                "required": [
-                  "id",
-                  "date",
-                  "time",
-                  "organizer",
-                  "type",
-                  "location",
-                  "title",
-                  "attendees",
-                  "saved"
-                ]
-              }
-            },
-            "month": {
-              "type": "string"
+                "month": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "events",
+                "month"
+              ]
             }
           },
-          "required": [
-            "events",
-            "month"
-          ]
-        }
+          "nextPage": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "months",
+          "nextPage"
+        ]
       },
       "EventsRequest": {
         "type": "object",
@@ -26677,86 +26747,105 @@
         ]
       },
       "SchoolsResponse": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string"
-            },
-            "createdAt": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "username": {
-              "type": "string"
-            },
-            "avatar": {
-              "oneOf": [
-                {
+        "type": "object",
+        "properties": {
+          "schools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
                   "type": "string"
                 },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "location": {
-              "type": "string"
-            },
-            "gpa": {
-              "oneOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "division": {
-              "oneOf": [
-                {
+                "createdAt": {
                   "type": "string"
                 },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "size": {
-              "oneOf": [
-                {
+                "name": {
+                  "type": "string"
+                },
+                "username": {
+                  "type": "string"
+                },
+                "avatar": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "location": {
+                  "type": "string"
+                },
+                "gpa": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "division": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "size": {
+                  "oneOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "events": {
                   "type": "number"
                 },
-                {
-                  "type": "null"
+                "followers": {
+                  "type": "number"
                 }
+              },
+              "required": [
+                "id",
+                "createdAt",
+                "name",
+                "username",
+                "avatar",
+                "location",
+                "gpa",
+                "division",
+                "size",
+                "events",
+                "followers"
               ]
-            },
-            "events": {
-              "type": "number"
-            },
-            "followers": {
-              "type": "number"
             }
           },
-          "required": [
-            "id",
-            "createdAt",
-            "name",
-            "username",
-            "avatar",
-            "location",
-            "gpa",
-            "division",
-            "size",
-            "events",
-            "followers"
-          ]
-        }
+          "nextPage": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "schools",
+          "nextPage"
+        ]
       },
       "SchoolsCheckavailabilityResponse": {
         "type": "object",

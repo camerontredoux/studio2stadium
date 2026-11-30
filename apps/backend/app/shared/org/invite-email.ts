@@ -1,3 +1,4 @@
+import { orgLogoUrl } from "./logo-url.ts";
 import env from "#start/env";
 import { BaseMail } from "@adonisjs/mail";
 import mail from "@adonisjs/mail/services/main";
@@ -107,10 +108,15 @@ export async function sendOrgInviteEmail(opts: {
         type,
         token,
         welcomeVideoUrl:
-          (org.settings as { welcome_video_coach?: string; welcome_video_dancer?: string })?.[
+          (
+            org.settings as {
+              welcome_video_coach?: string;
+              welcome_video_dancer?: string;
+            }
+          )?.[
             type === "coach" ? "welcome_video_coach" : "welcome_video_dancer"
           ] ?? null,
-        logoUrl: org.logoUrl ?? null,
+        logoUrl: orgLogoUrl(org.logoUrl),
       })
     );
   } catch {
@@ -145,10 +151,15 @@ export async function sendOrgInviteEmailOrThrow(opts: {
       type,
       token,
       welcomeVideoUrl:
-        (org.settings as { welcome_video_coach?: string; welcome_video_dancer?: string })?.[
+        (
+          org.settings as {
+            welcome_video_coach?: string;
+            welcome_video_dancer?: string;
+          }
+        )?.[
           type === "coach" ? "welcome_video_coach" : "welcome_video_dancer"
         ] ?? null,
-      logoUrl: org.logoUrl ?? null,
+      logoUrl: orgLogoUrl(org.logoUrl),
     })
   );
 }

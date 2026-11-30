@@ -3,6 +3,7 @@ import { DatabaseService } from "#database/service";
 import { StateCode } from "#shared/constants/states";
 import { hasPaidAccess } from "#shared/plans";
 import { imageUrl } from "#utils/image-url";
+import cache from "@adonisjs/cache/services/main";
 import { inject } from "@adonisjs/core";
 import { eq } from "drizzle-orm";
 import { stateAdjacencies, stateRegions } from "./constants.ts";
@@ -11,6 +12,15 @@ import { stateAdjacencies, stateRegions } from "./constants.ts";
 // (and hit the premium paywall when they open a school).
 const PREMIUM_LIMIT = 20;
 const FREE_LIMIT = 3;
+
+/**
+ * Every recommendable school and the skill rarity table, the same for all
+ * dancers. Cached so a feed load does not reload the whole school table; each
+ * dancer's own profile, follows and plan are still read fresh on every request.
+ */
+export const PROGRAM_CANDIDATES_CACHE_KEY =
+  "recommendations:program-candidates";
+export const SKILL_RARITY_CACHE_KEY = "recommendations:skill-rarity";
 
 type MatchTier = "excellent" | "good" | "partial" | "unqualified" | null;
 
@@ -124,11 +134,16 @@ export class Service {
    * Most common skill = 1.0 (no bonus), rarest skills approach 0 (max bonus)
    */
   private async getDancerSkillRarity(): Promise<Map<string, number>> {
-    const skillRarity = await this.db.use((db) =>
-      db.query.skillRarity.findMany({
-        columns: { skillId: true, rarity: true },
-      })
-    );
+    const skillRarity = await cache.getOrSet({
+      key: SKILL_RARITY_CACHE_KEY,
+      ttl: "5m",
+      factory: () =>
+        this.db.use((db) =>
+          db.query.skillRarity.findMany({
+            columns: { skillId: true, rarity: true },
+          })
+        ),
+    });
 
     return new Map(skillRarity.map((s) => [s.skillId, s.rarity]));
   }
@@ -161,15 +176,26 @@ export class Service {
   }
 
   private async getSchools(dancerProfileId: string) {
-    // Exclude schools the dancer already follows
-    const followedSchools = await this.db.use((db) =>
-      db.query.follows.findMany({
-        where: { dancerId: dancerProfileId },
-        columns: { schoolId: true },
-      })
-    );
-    const followedIds = new Set(followedSchools.map((f) => f.schoolId));
+    const [followedSchools, candidates] = await Promise.all([
+      this.db.use((db) =>
+        db.query.follows.findMany({
+          where: { dancerId: dancerProfileId },
+          columns: { schoolId: true },
+        })
+      ),
+      cache.getOrSet({
+        key: PROGRAM_CANDIDATES_CACHE_KEY,
+        ttl: "5m",
+        factory: () => this.getCandidates(),
+      }),
+    ]);
 
+    // Exclude schools the dancer already follows
+    const followedIds = new Set(followedSchools.map((f) => f.schoolId));
+    return candidates.filter((school) => !followedIds.has(school.id));
+  }
+
+  private async getCandidates() {
     const schools = await this.db.use((db) =>
       db.query.schoolProfiles.findMany({
         where: {
@@ -194,7 +220,7 @@ export class Service {
     );
 
     return schools.flatMap((school) => {
-      if (!school.user || followedIds.has(school.id)) return [];
+      if (!school.user) return [];
       return [{ ...school, user: school.user }];
     });
   }

@@ -1,6 +1,7 @@
 import { dancerProfiles } from "#database/schema/dancers";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
+import { E_FORBIDDEN } from "#exceptions/forbidden";
 import { inject } from "@adonisjs/core";
 import { eq } from "drizzle-orm";
 import { DancerCreatedEvent } from "./event.ts";
@@ -12,6 +13,28 @@ export class Service {
 
   async createDancer(userId: string, data: Validator) {
     await this.db.tx(async (tx) => {
+      const [user] = await tx
+        .select({ type: users.type })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for("update");
+
+      if (user?.type !== "dancer") {
+        throw new E_FORBIDDEN(
+          "Only dancer accounts can create a dancer profile."
+        );
+      }
+
+      const [existingProfile] = await tx
+        .select({ id: dancerProfiles.id })
+        .from(dancerProfiles)
+        .where(eq(dancerProfiles.userId, userId))
+        .limit(1);
+
+      if (existingProfile) {
+        throw new E_FORBIDDEN("This account already has a dancer profile.");
+      }
+
       await tx
         .update(users)
         .set({

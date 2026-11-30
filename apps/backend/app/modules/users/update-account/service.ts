@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
 import { normalizeEmail } from "#utils/normalize-email";
@@ -43,5 +44,6 @@ export class Service {
         })
         .where(eq(users.id, userId))
     );
+    await forgetSchoolLists();
   }
 }

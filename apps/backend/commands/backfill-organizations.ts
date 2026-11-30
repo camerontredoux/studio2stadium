@@ -1,3 +1,4 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { BaseCommand } from "@adonisjs/core/ace";
 import type { CommandOptions } from "@adonisjs/core/types/ace";
 import { db } from "#database/connection";
@@ -49,6 +50,7 @@ export async function seedOrganizations() {
     .insert(organizations)
     .values(rows)
     .onConflictDoNothing({ target: organizations.slug });
+  await forgetPublicOrgs();
 
   return rows.length;
 }

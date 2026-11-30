@@ -62,6 +62,7 @@ export function OrgList({ orgs, getLink, title = "Organizations" }: OrgListProps
                     <img
                       src={org.logoUrl}
                       alt={org.name}
+                      loading="lazy"
                       className="size-full object-cover"
                     />
                   ) : (

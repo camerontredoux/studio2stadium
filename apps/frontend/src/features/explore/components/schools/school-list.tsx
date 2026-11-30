@@ -1,9 +1,9 @@
 import { Spinner } from "@/components/ui/spinner";
 import { queries } from "@/shared/engagement/api/queries";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useElementScrollRestoration, useSearch } from "@tanstack/react-router";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useDeferredValue, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { exploreQueries } from "../../api/queries";
 import { ListError } from "../list-error";
 import { SchoolCard } from "./school-card";
@@ -11,21 +11,24 @@ import { SchoolEmpty } from "./school-empty";
 import { SchoolListSkeleton } from "./school-skeleton";
 
 export function SchoolList() {
-  const { name, ...search } = useSearch({ from: "/_app/(routes)/explore/" });
+  const search = useSearch({ from: "/_app/(routes)/explore/" });
 
-  const { data, isPending, isPlaceholderData, refetch } = useQuery(
-    exploreQueries.schools(search),
-  );
+  const {
+    data,
+    isPending,
+    isPlaceholderData,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useInfiniteQuery(exploreQueries.schools(search));
 
   const { data: following, isError: followingFailed } = useQuery(
     queries.followingIds("dancer"),
   );
 
-  const deferredName = useDeferredValue(name as string | undefined);
-
-  const needle = deferredName?.toLowerCase() ?? "";
-  const rows =
-    data?.filter((school) => school.name.toLowerCase().includes(needle)) ?? [];
+  const rows = data?.pages.flatMap((page) => page.schools) ?? [];
 
   const scrollEntry = useElementScrollRestoration({
     getElement: () => window,
@@ -45,6 +48,26 @@ export function SchoolList() {
   });
 
   const virtualItems = rowVirtualizer.getVirtualItems();
+  const lastIndex = virtualItems.at(-1)?.index;
+
+  useEffect(() => {
+    if (
+      lastIndex !== undefined &&
+      lastIndex >= rows.length - 1 &&
+      hasNextPage &&
+      !isFetchingNextPage &&
+      !isFetchNextPageError
+    ) {
+      fetchNextPage();
+    }
+  }, [
+    lastIndex,
+    rows.length,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
 
   if (isPending) {
     return <SchoolListSkeleton />;
@@ -110,6 +133,11 @@ export function SchoolList() {
           })}
         </div>
       </div>
+      {isFetchingNextPage && (
+        <div className="flex justify-center py-4">
+          <Spinner />
+        </div>
+      )}
     </div>
   );
 }
