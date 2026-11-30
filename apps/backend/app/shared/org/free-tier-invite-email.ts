@@ -1,7 +1,12 @@
+import { orgLogoUrl } from "./logo-url.ts";
 import env from "#start/env";
 import { BaseMail } from "@adonisjs/mail";
 import mail from "@adonisjs/mail/services/main";
-import { FreeTierInviteEmail, renderEmail, renderEmailText } from "@stos/emails";
+import {
+  FreeTierInviteEmail,
+  renderEmail,
+  renderEmailText,
+} from "@stos/emails";
 import type { organizations } from "#database/schema/organizations";
 import type { orgEvents } from "#database/schema/org-events";
 
@@ -86,7 +91,7 @@ export async function sendFreeTierInviteEmailOrThrow(opts: {
       welcomeVideoUrl:
         (org.settings as { welcome_video_dancer?: string })
           ?.welcome_video_dancer ?? null,
-      logoUrl: org.logoUrl ?? null,
+      logoUrl: orgLogoUrl(org.logoUrl),
     })
   );
 }

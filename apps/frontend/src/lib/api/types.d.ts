@@ -13278,11 +13278,11 @@ export interface components {
             activeEventTier: ("core" | "regional" | "national" | "enterprise") | null;
         }[];
         AdminOrgsRequest: {
-            logoUrl?: string | null;
             primaryColor?: string | null;
             accentColor?: string | null;
             features?: Record<string, never> | null;
             settings?: Record<string, never> | null;
+            logoKey?: string | null;
             name: string;
             slug: string;
         };
@@ -13303,11 +13303,11 @@ export interface components {
         AdminOrgsIdRequest: {
             name?: string | null;
             slug?: string | null;
-            logoUrl?: string | null;
             primaryColor?: string | null;
             accentColor?: string | null;
             features?: Record<string, never> | null;
             settings?: Record<string, never> | null;
+            logoKey?: string | null;
         };
         AdminOrgsIdResponse: {
             id: string;

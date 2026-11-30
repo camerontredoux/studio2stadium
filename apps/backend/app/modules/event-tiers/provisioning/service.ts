@@ -1,3 +1,4 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { eventTierPurchases } from "#database/schema/event-tier-purchases";
 import { orgEvents } from "#database/schema/org-events";
 import { orgMemberships, organizations } from "#database/schema/organizations";
@@ -140,7 +141,10 @@ export class ProvisionPurchaseService {
       result = await this.provision(input, email);
     }
 
-    if (result.provisioned) await this.welcomeBuyer(result);
+    if (result.provisioned) {
+      await forgetPublicOrgs();
+      await this.welcomeBuyer(result);
+    }
 
     return result;
   }

@@ -1,3 +1,4 @@
+import { orgLogoUrl } from "#shared/org/logo-url";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
 
@@ -26,7 +27,7 @@ export class Service {
         id: org.id,
         name: org.name,
         slug: org.slug,
-        logoUrl: org.logoUrl,
+        logoUrl: orgLogoUrl(org.logoUrl),
         primaryColor: org.primaryColor,
         accentColor: org.accentColor,
         features: org.features,

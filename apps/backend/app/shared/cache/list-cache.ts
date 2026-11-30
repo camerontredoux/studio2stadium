@@ -25,6 +25,13 @@ export function filteredListKey(
   return `${prefix}:${hash}`;
 }
 
+export const PUBLIC_ORGS_KEY = "orgs:public-list";
+
+/** Drops the cached public `GET /orgs` list after an Org is added, edited or removed. */
+export async function forgetPublicOrgs() {
+  await cache.delete({ key: PUBLIC_ORGS_KEY });
+}
+
 /** Drops every cached `GET /schools` response, filtered or not. */
 export async function forgetSchoolLists() {
   await cache.deleteByTag({ tags: [SCHOOL_LISTS_TAG] });

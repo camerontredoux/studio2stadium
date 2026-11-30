@@ -1,3 +1,4 @@
+import { orgLogoUrl } from "#shared/org/logo-url";
 import { DatabaseService } from "#database/service";
 import { organizations } from "#database/schema/organizations";
 import { inject } from "@adonisjs/core";
@@ -16,7 +17,7 @@ export class ListOrgsService {
   constructor(private db: DatabaseService) {}
 
   async execute(): Promise<PublicOrgEntry[]> {
-    return this.db.use((db) =>
+    const orgs = await this.db.use((db) =>
       db
         .select({
           id: organizations.id,
@@ -28,5 +29,6 @@ export class ListOrgsService {
         .from(organizations)
         .orderBy(asc(organizations.name))
     );
+    return orgs.map((org) => ({ ...org, logoUrl: orgLogoUrl(org.logoUrl) }));
   }
 }

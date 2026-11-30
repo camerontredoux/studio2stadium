@@ -15,6 +15,7 @@ export const organizations = pg.pgTable(
     id: pg.uuid().primaryKey().defaultRandom(),
     name: pg.varchar({ length: 128 }).notNull(),
     slug: pg.varchar({ length: 64 }).notNull().unique(),
+    // An uploaded image key, or a full URL for logos set before uploads.
     logoUrl: pg.text(),
     primaryColor: pg.varchar({ length: 16 }),
     accentColor: pg.varchar({ length: 16 }),

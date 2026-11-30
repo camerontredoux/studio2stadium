@@ -14795,16 +14795,6 @@
       "AdminOrgsRequest": {
         "type": "object",
         "properties": {
-          "logoUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "primaryColor": {
             "oneOf": [
               {
@@ -14841,6 +14831,16 @@
               {
                 "type": "object",
                 "properties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logoKey": {
+            "oneOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -14960,16 +14960,6 @@
               }
             ]
           },
-          "logoUrl": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "primaryColor": {
             "oneOf": [
               {
@@ -15006,6 +14996,16 @@
               {
                 "type": "object",
                 "properties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logoKey": {
+            "oneOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"

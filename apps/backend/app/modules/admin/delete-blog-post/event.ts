@@ -18,9 +18,14 @@ export class BlogPostDeletedEvent extends BaseEvent {
 class BlogPostDeletedHandler {
   async handle(_event: BlogPostDeletedEvent) {
     if (app.inProduction) {
-      const res = await fetch(env.get("CLOUDFLARE_DEPLOY_HOOK"), { method: "POST" });
+      const res = await fetch(env.get("CLOUDFLARE_DEPLOY_HOOK"), {
+        method: "POST",
+      });
       if (!res.ok) {
-        logger.error({ status: res.status, body: await res.text() }, "Cloudflare deploy hook failed (blog deleted)");
+        logger.error(
+          { status: res.status, body: await res.text() },
+          "Cloudflare deploy hook failed (blog deleted)"
+        );
       }
     }
 
