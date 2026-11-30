@@ -110,7 +110,7 @@ export const featuredPlacements = pg.pgTable(
       .notNull()
       .references(() => schoolProfiles.id, { onDelete: "cascade" }),
     featuredUntil: pg.timestamp({ withTimezone: true }).notNull(),
-    checkoutSessionId: pg.text().notNull().unique(),
+    checkoutSessionId: pg.text().unique(),
     paymentIntentId: pg.text(),
     revokedAt: pg.timestamp({ withTimezone: true }),
     ...timestamps,
