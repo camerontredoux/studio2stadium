@@ -6,9 +6,18 @@ import { schema } from "./validator.ts";
 export default class CreateSpotlightController {
   @inject()
   async handle(ctx: HttpContext, service: Service) {
+    const user = ctx.auth.getUserOrFail();
     const payload = await ctx.request.validateUsing(schema);
 
-    await service.execute(ctx.session.profileId, payload);
-    return ctx.response.noContent();
+    return ctx.response.ok(
+      await service.execute(
+        {
+          userId: user.id,
+          email: user.displayEmail,
+          profileId: ctx.session.profileId,
+        },
+        payload
+      )
+    );
   }
 }

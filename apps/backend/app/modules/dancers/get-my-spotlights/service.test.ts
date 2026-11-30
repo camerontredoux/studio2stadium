@@ -80,6 +80,7 @@ async function send(dancerId: string, schoolId: string, sentAt: Date) {
     dancerId,
     schoolId,
     featuredUntil: new Date(sentAt.getTime() + 7 * DAY_MS),
+    checkoutSessionId: `cs_test_${faker.string.alphanumeric(16)}`,
     createdAt: sentAt,
     updatedAt: sentAt,
   });

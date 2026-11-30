@@ -1,13 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toastManager } from "@/components/ui/toast-manager";
+import { toastApiError } from "@/lib/api/errors";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { CalendarIcon, InfoIcon, PlusIcon, SendIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { useConfirmSpotlight } from "../../api/mutations";
 import { recruitingQueries } from "../../api/queries";
 import { SendSpotlightDialog } from "./send-spotlight-dialog";
 
@@ -90,8 +90,47 @@ function SpotlightCard({ spotlight }: { spotlight: Spotlight }) {
   );
 }
 
+function useConfirmReturnFromCheckout() {
+  const { session_id } = useSearch({
+    from: "/_app/(routes)/recruiting/my-spotlights",
+  });
+  const navigate = useNavigate();
+  const { mutate } = useConfirmSpotlight();
+  const confirmedSessionId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!session_id || confirmedSessionId.current === session_id) return;
+    confirmedSessionId.current = session_id;
+
+    mutate(
+      { body: { sessionId: session_id } },
+      {
+        onSuccess: ({ sent }) => {
+          if (sent) {
+            toastManager.add({
+              title: "Spotlight sent",
+              description:
+                "Your profile is now featured in that program's rotation for 7 days.",
+              type: "success",
+            });
+          }
+        },
+        onError: toastApiError,
+        onSettled: () => {
+          navigate({
+            to: "/recruiting/my-spotlights",
+            search: {},
+            replace: true,
+          });
+        },
+      },
+    );
+  }, [session_id, mutate, navigate]);
+}
+
 export function MySpotlightsPage() {
   const { data } = useSuspenseQuery(recruitingQueries.mySpotlights());
+  useConfirmReturnFromCheckout();
 
   const active = data.filter((s) => s.active);
   const history = data.filter((s) => !s.active);

@@ -15,6 +15,10 @@ const GetMySpotlightsController = () =>
   import("./get-my-spotlights/controller.ts");
 const CreateSpotlightController = () =>
   import("./create-spotlight/controller.ts");
+const ConfirmSpotlightController = () =>
+  import("./confirm-spotlight/controller.ts");
+const GetSpotlightPriceController = () =>
+  import("./get-spotlight-price/controller.ts");
 const GetSportsController = () => import("./profile/get-sports/controller.ts");
 const UpdateSportsController = () =>
   import("./profile/update-sports/controller.ts");
@@ -158,7 +162,18 @@ router
         router.post("spotlights", [CreateSpotlightController]).openapi({
           summary: "Send a spotlight",
           description:
-            "Creates a 7-day Priority Spotlight placement featuring the dancer to a program (payment not yet wired)",
+            "Opens a Stripe Checkout Session for a 7-day Priority Spotlight placement featuring the dancer to a program; the placement starts once payment is confirmed",
+        });
+        router
+          .post("spotlights/confirm", [ConfirmSpotlightController])
+          .openapi({
+            summary: "Confirm a spotlight checkout",
+            description:
+              "Starts the Priority Spotlight placement for the dancer's paid Stripe Checkout Session without waiting for the webhook",
+          });
+        router.get("spotlights/price", [GetSpotlightPriceController]).openapi({
+          summary: "Get the spotlight price",
+          description: "Returns the price of a Priority Spotlight from Stripe",
         });
       })
       .prefix("me")

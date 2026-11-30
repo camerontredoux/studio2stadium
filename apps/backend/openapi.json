@@ -859,14 +859,14 @@
                   "type": "string",
                   "enum": [
                     "location",
+                    "gradYear",
                     "email",
                     "createdAt",
                     "username",
                     "firstName",
                     "lastName",
                     "verified",
-                    "gpa",
-                    "gradYear"
+                    "gpa"
                   ]
                 },
                 {
@@ -9337,8 +9337,15 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "No Content"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsPostResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Unprocessable Entity",
@@ -9355,7 +9362,69 @@
           "Dancers"
         ],
         "summary": "Send a spotlight",
-        "description": "Creates a 7-day Priority Spotlight placement featuring the dancer to a program (payment not yet wired)"
+        "description": "Opens a Stripe Checkout Session for a 7-day Priority Spotlight placement featuring the dancer to a program; the placement starts once payment is confirmed"
+      }
+    },
+    "/dancers/me/spotlights/confirm": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DancersMeSpotlightsConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsConfirmResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Confirm a spotlight checkout",
+        "description": "Starts the Priority Spotlight placement for the dancer's paid Stripe Checkout Session without waiting for the webhook"
+      }
+    },
+    "/dancers/me/spotlights/price": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsPriceResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Get the spotlight price",
+        "description": "Returns the price of a Priority Spotlight from Stripe"
       }
     },
     "/dancers/submissions": {
@@ -14283,6 +14352,16 @@
             "createdAt": {
               "type": "string"
             },
+            "paymentIntentId": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "reference": {
               "type": "string"
             },
@@ -14330,16 +14409,6 @@
                 "isActive",
                 "startDate",
                 "endDate"
-              ]
-            },
-            "paymentIntentId": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
               ]
             },
             "amountTotal": {
@@ -14514,10 +14583,10 @@
           "required": [
             "id",
             "createdAt",
+            "paymentIntentId",
             "reference",
             "eventTier",
             "event",
-            "paymentIntentId",
             "amountTotal",
             "currency",
             "deactivatedAt",
@@ -17619,6 +17688,9 @@
       "OrgsIdEventsIdUploadIdPreviewResponse": {
         "type": "object",
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/UploadKind"
+          },
           "previewToken": {
             "type": "string"
           },
@@ -17639,9 +17711,6 @@
                 "reason"
               ]
             }
-          },
-          "kind": {
-            "$ref": "#/components/schemas/UploadKind"
           },
           "totalRows": {
             "type": "number"
@@ -17669,9 +17738,9 @@
           }
         },
         "required": [
+          "kind",
           "previewToken",
           "errors",
-          "kind",
           "totalRows",
           "acceptedRows",
           "willMatch",
@@ -17818,16 +17887,6 @@
                 "lastName": {
                   "type": "string"
                 },
-                "paid": {
-                  "oneOf": [
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
                 "profile": {
                   "oneOf": [
                     {
@@ -17955,6 +18014,16 @@
                     }
                   ]
                 },
+                "paid": {
+                  "oneOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "isRegistered": {
                   "type": "boolean"
                 },
@@ -18021,12 +18090,12 @@
                 "type",
                 "firstName",
                 "lastName",
-                "paid",
                 "profile",
                 "organization",
                 "eventId",
                 "bibNumber",
                 "checkedInAt",
+                "paid",
                 "isRegistered",
                 "linkedUser"
               ]
@@ -18626,16 +18695,6 @@
               }
             ]
           },
-          "paid": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "organization": {
             "oneOf": [
               {
@@ -18689,6 +18748,16 @@
               }
             ]
           },
+          "paid": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "isStaff": {
             "type": "boolean"
           }
@@ -18702,13 +18771,13 @@
           "firstName",
           "lastName",
           "userId",
-          "paid",
           "organization",
           "eventId",
           "bibNumber",
           "expirationDate",
           "csvUploadId",
           "checkedInAt",
+          "paid",
           "isStaff"
         ]
       },
@@ -20418,16 +20487,6 @@
               }
             ]
           },
-          "paid": {
-            "oneOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "organization": {
             "oneOf": [
               {
@@ -20481,6 +20540,16 @@
               }
             ]
           },
+          "paid": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "isStaff": {
             "type": "boolean"
           }
@@ -20494,13 +20563,13 @@
           "firstName",
           "lastName",
           "userId",
-          "paid",
           "organization",
           "eventId",
           "bibNumber",
           "expirationDate",
           "csvUploadId",
           "checkedInAt",
+          "paid",
           "isStaff"
         ]
       },
@@ -24540,6 +24609,54 @@
         },
         "required": [
           "schoolId"
+        ]
+      },
+      "DancersMeSpotlightsPostResponse": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "DancersMeSpotlightsConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ]
+      },
+      "DancersMeSpotlightsConfirmResponse": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ]
+      },
+      "DancersMeSpotlightsPriceResponse": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
         ]
       },
       "DancersSubmissionsResponse": {

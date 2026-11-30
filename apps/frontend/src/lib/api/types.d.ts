@@ -993,7 +993,7 @@ export interface paths {
                 query?: {
                     limit?: (string | number) | null;
                     page?: (string | number) | null;
-                    sortBy?: ("location" | "email" | "createdAt" | "username" | "firstName" | "lastName" | "verified" | "gpa" | "gradYear") | null;
+                    sortBy?: ("location" | "gradYear" | "email" | "createdAt" | "username" | "firstName" | "lastName" | "verified" | "gpa") | null;
                     sortDirection?: ("asc" | "desc") | null;
                 };
                 header?: never;
@@ -8798,7 +8798,7 @@ export interface paths {
         put?: never;
         /**
          * Send a spotlight
-         * @description Creates a 7-day Priority Spotlight placement featuring the dancer to a program (payment not yet wired)
+         * @description Opens a Stripe Checkout Session for a 7-day Priority Spotlight placement featuring the dancer to a program; the placement starts once payment is confirmed
          */
         post: {
             parameters: {
@@ -8813,12 +8813,14 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description No Content */
-                204: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsPostResponse"];
+                    };
                 };
                 /** @description Unprocessable Entity */
                 422: {
@@ -8831,6 +8833,97 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dancers/me/spotlights/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a spotlight checkout
+         * @description Starts the Priority Spotlight placement for the dancer's paid Stripe Checkout Session without waiting for the webhook
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DancersMeSpotlightsConfirmRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsConfirmResponse"];
+                    };
+                };
+                /** @description Unprocessable Entity */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dancers/me/spotlights/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the spotlight price
+         * @description Returns the price of a Priority Spotlight from Stripe
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsPriceResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13080,6 +13173,7 @@ export interface components {
         AdminEventtierpurchasesResponse: {
             id: string;
             createdAt: string;
+            paymentIntentId: string | null;
             reference: string;
             /** @enum {string} */
             eventTier: "core" | "regional" | "national" | "enterprise";
@@ -13092,7 +13186,6 @@ export interface components {
                 startDate: string;
                 endDate: string;
             };
-            paymentIntentId: string | null;
             amountTotal: number | null;
             currency: string | null;
             deactivatedAt: string | null;
@@ -13688,12 +13781,12 @@ export interface components {
             file: Record<string, never>;
         };
         OrgsIdEventsIdUploadIdPreviewResponse: {
+            kind: components["schemas"]["UploadKind"];
             previewToken: string;
             errors: {
                 row: number;
                 reason: string;
             }[];
-            kind: components["schemas"]["UploadKind"];
             totalRows: number;
             acceptedRows: number;
             willMatch: number;
@@ -13732,7 +13825,6 @@ export interface components {
                 type: components["schemas"]["UploadKind"];
                 firstName: string;
                 lastName: string;
-                paid: boolean | null;
                 profile: {
                     studio: string | null;
                     gpa: number | null;
@@ -13746,6 +13838,7 @@ export interface components {
                 eventId: string;
                 bibNumber: number | null;
                 checkedInAt: string | null;
+                paid: boolean | null;
                 isRegistered: boolean;
                 linkedUser: {
                     id: string;
@@ -13856,13 +13949,13 @@ export interface components {
             firstName: string;
             lastName: string;
             userId: string | null;
-            paid: boolean | null;
             organization: string | null;
             eventId: string;
             bibNumber: number | null;
             expirationDate: string | null;
             csvUploadId: string | null;
             checkedInAt: string | null;
+            paid: boolean | null;
             isStaff: boolean;
         };
         OrgsIdEventsIdRostersIdCheckincodeResponse: {
@@ -14200,13 +14293,13 @@ export interface components {
             firstName: string;
             lastName: string;
             userId: string | null;
-            paid: boolean | null;
             organization: string | null;
             eventId: string;
             bibNumber: number | null;
             expirationDate: string | null;
             csvUploadId: string | null;
             checkedInAt: string | null;
+            paid: boolean | null;
             isStaff: boolean;
         };
         OrgsIdDancersResponse: {
@@ -14941,6 +15034,19 @@ export interface components {
         }[];
         DancersMeSpotlightsRequest: {
             schoolId: string;
+        };
+        DancersMeSpotlightsPostResponse: {
+            url: string;
+        };
+        DancersMeSpotlightsConfirmRequest: {
+            sessionId: string;
+        };
+        DancersMeSpotlightsConfirmResponse: {
+            sent: boolean;
+        };
+        DancersMeSpotlightsPriceResponse: {
+            amount: number;
+            currency: string;
         };
         DancersSubmissionsResponse: {
             id: string;

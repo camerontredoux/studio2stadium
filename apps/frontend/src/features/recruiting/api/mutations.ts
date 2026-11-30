@@ -30,7 +30,11 @@ export function useUpdateSubmissionStatus() {
 }
 
 export function useSendSpotlight() {
-  return $api.useMutation("post", "/dancers/me/spotlights", {
+  return $api.useMutation("post", "/dancers/me/spotlights");
+}
+
+export function useConfirmSpotlight() {
+  return $api.useMutation("post", "/dancers/me/spotlights/confirm", {
     meta: {
       invalidateQueries: [recruitingQueries.mySpotlights().queryKey],
     },

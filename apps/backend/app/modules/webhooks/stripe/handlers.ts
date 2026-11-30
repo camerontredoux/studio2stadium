@@ -8,6 +8,10 @@ import {
   DeactivatePurchaseService,
   type DeactivateInput,
 } from "#modules/event-tiers/deactivation/service";
+import {
+  FulfillSpotlightService,
+  isSpotlightSession,
+} from "#modules/dancers/fulfill-spotlight/service";
 import { toProvisionInput } from "#modules/event-tiers/provisioning/checkout-session";
 import { ProvisionPurchaseService } from "#modules/event-tiers/provisioning/service";
 import {
@@ -31,7 +35,8 @@ export default class WebhookHandlers {
     private deactivatePurchase: DeactivatePurchaseService,
     private fulfillCheckout: FulfillCheckoutService,
     private revokeWeekPass: RevokeWeekPassService,
-    private syncSubscription: SyncSubscriptionService
+    private syncSubscription: SyncSubscriptionService,
+    private fulfillSpotlight: FulfillSpotlightService
   ) {
     stripe.onEvent(
       "checkout.session.completed",
@@ -53,10 +58,14 @@ export default class WebhookHandlers {
   }
 
   // A completed checkout. One-time payment sessions are Event Tier purchases
-  // (ADR 0001) unless marked as a Dancer's 1-Week Pass; the Week Pass and
-  // the Dancer subscriptions go to fulfilment.
+  // (ADR 0001) unless marked as a Dancer's 1-Week Pass or Spotlight; the
+  // Week Pass and the Dancer subscriptions go to fulfilment.
   async checkoutSessionCompleted(event: Stripe.Event) {
     const session = event.data.object as Stripe.Checkout.Session;
+
+    if (isSpotlightSession(session)) {
+      return await this.fulfillSpotlight.execute(session);
+    }
 
     if (session.mode === "payment" && !isWeekPassSession(session)) {
       return await this.eventTierPurchased(session);

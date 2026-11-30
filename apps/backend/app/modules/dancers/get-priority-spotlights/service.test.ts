@@ -79,9 +79,12 @@ async function feature(
   schoolId: string,
   featuredUntil: Date
 ) {
-  await db
-    .insert(featuredPlacements)
-    .values({ dancerId, schoolId, featuredUntil });
+  await db.insert(featuredPlacements).values({
+    dancerId,
+    schoolId,
+    featuredUntil,
+    checkoutSessionId: `cs_test_${faker.string.alphanumeric(16)}`,
+  });
 }
 
 test.group("Priority spotlights", (group) => {

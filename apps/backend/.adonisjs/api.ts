@@ -763,6 +763,14 @@ type DancersMeSpotlightsPost = {
   request: MakeTuyauRequest<InferInput<typeof import('../app/modules/dancers/create-spotlight/validator.ts')['schema']>>
   response: MakeTuyauResponse<import('../app/modules/dancers/create-spotlight/controller.ts').default['handle'], true>
 }
+type DancersMeSpotlightsConfirmPost = {
+  request: MakeTuyauRequest<InferInput<typeof import('../app/modules/subscriptions/confirm-checkout/validator.ts')['schema']>>
+  response: MakeTuyauResponse<import('../app/modules/dancers/confirm-spotlight/controller.ts').default['handle'], true>
+}
+type DancersMeSpotlightsPriceGetHead = {
+  request: unknown
+  response: MakeTuyauResponse<import('../app/modules/dancers/get-spotlight-price/controller.ts').default['handle'], false>
+}
 type DancersSubmissionsGetHead = {
   request: unknown
   response: MakeTuyauResponse<import('../app/modules/dancers/common-recruiting/get-submissions/controller.ts').default['handle'], false>
@@ -2106,6 +2114,17 @@ export interface ApiDefinition {
         '$get': DancersMeSpotlightsGetHead;
         '$head': DancersMeSpotlightsGetHead;
         '$post': DancersMeSpotlightsPost;
+        'confirm': {
+          '$url': {
+          };
+          '$post': DancersMeSpotlightsConfirmPost;
+        };
+        'price': {
+          '$url': {
+          };
+          '$get': DancersMeSpotlightsPriceGetHead;
+          '$head': DancersMeSpotlightsPriceGetHead;
+        };
       };
     };
     'submissions': {

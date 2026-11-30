@@ -3,7 +3,8 @@ CREATE TABLE "featured_placements" (
 	"dancer_id" uuid NOT NULL,
 	"school_id" uuid NOT NULL,
 	"featured_until" timestamp with time zone NOT NULL,
-	"paid" boolean DEFAULT true NOT NULL,
+	"checkout_session_id" text NOT NULL UNIQUE,
+	"payment_intent_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );

@@ -40,6 +40,19 @@ function formatDate(iso: string): string {
   });
 }
 
+function formatPrice({
+  amount,
+  currency,
+}: {
+  amount: number;
+  currency: string;
+}) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currency.toUpperCase(),
+  }).format(amount / 100);
+}
+
 export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
   const [open, setOpen] = useState(false);
   const [schoolId, setSchoolId] = useState<string | null>(null);
@@ -48,7 +61,12 @@ export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
     ...recruitingQueries.programs(),
     enabled: open,
   });
-  const { mutate, isPending } = useSendSpotlight();
+  const { data: price } = useQuery({
+    ...recruitingQueries.spotlightPrice(),
+    enabled: open,
+  });
+  const { mutate, isPending, isSuccess } = useSendSpotlight();
+  const redirecting = isPending || isSuccess;
 
   // Base UI's Combobox feeds `items` and `programName` into memos that back
   // layout effects; a fresh array/function each render re-runs those effects
@@ -72,15 +90,8 @@ export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
     mutate(
       { body: { schoolId } },
       {
-        onSuccess: () => {
-          toastManager.add({
-            title: "Spotlight sent",
-            description:
-              "Your profile is now featured in that program's rotation for 7 days.",
-            type: "success",
-          });
-          setSchoolId(null);
-          setOpen(false);
+        onSuccess: ({ url }) => {
+          window.location.assign(url);
         },
         onError: (error) => {
           // The backend blocks a repeat send to the same program within the
@@ -107,8 +118,8 @@ export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
         <DialogHeader>
           <DialogTitle>Send a Spotlight</DialogTitle>
           <DialogDescription>
-            Feature your profile in a program's Dancer Spotlights rotation for
-            7 days.
+            Feature your profile in a program's Dancer Spotlights rotation for 7
+            days.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -170,11 +181,13 @@ export function SendSpotlightDialog({ trigger }: { trigger: ReactElement }) {
           </DialogClose>
           <Button
             onClick={handleSend}
-            disabled={!schoolId || isPending}
+            disabled={!schoolId || redirecting}
             className="gap-2"
           >
-            {isPending ? <Spinner /> : <SendIcon className="size-4" />}
-            Send a Spotlight
+            {redirecting ? <Spinner /> : <SendIcon className="size-4" />}
+            {price
+              ? `Send a Spotlight for ${formatPrice(price)}`
+              : "Send a Spotlight"}
           </Button>
         </DialogFooter>
       </DialogContent>

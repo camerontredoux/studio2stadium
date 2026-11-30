@@ -16,6 +16,7 @@ import {
 } from "#tests/helpers/premium";
 import { DeactivatePurchaseService } from "#modules/event-tiers/deactivation/service";
 import { ProvisionPurchaseService } from "#modules/event-tiers/provisioning/service";
+import { FulfillSpotlightService } from "#modules/dancers/fulfill-spotlight/service";
 import { FulfillCheckoutService } from "#modules/subscriptions/fulfill-checkout/service";
 import { GetSubscriptionService } from "#modules/subscriptions/get-status/service";
 import { RevokeWeekPassService } from "#modules/subscriptions/revoke-week-pass/service";
@@ -75,7 +76,8 @@ test.group("Stripe checkout webhook", (group) => {
       new DeactivatePurchaseService(dbService),
       new FulfillCheckoutService(dbService),
       new RevokeWeekPassService(dbService),
-      new SyncSubscriptionService(dbService)
+      new SyncSubscriptionService(dbService),
+      new FulfillSpotlightService(dbService)
     );
     const startedAtOf = async () => {
       const [row] = await db
@@ -114,7 +116,8 @@ test.group("Stripe checkout webhook", (group) => {
       new DeactivatePurchaseService(dbService),
       new FulfillCheckoutService(dbService),
       new RevokeWeekPassService(dbService),
-      new SyncSubscriptionService(dbService)
+      new SyncSubscriptionService(dbService),
+      new FulfillSpotlightService(dbService)
     );
   }
 
@@ -194,6 +197,43 @@ test.group("Stripe checkout webhook", (group) => {
       .where(eq(weekPasses.userId, dancer.id));
     assert.lengthOf(rows, 1);
     assert.equal(rows[0]!.paymentIntentId, "pi_test_week_pass");
+  });
+
+  test("a Spotlight payment goes to Spotlight fulfilment and is not an Event Tier purchase", async ({
+    assert,
+  }) => {
+    const dbService = new DatabaseService();
+    const fulfilled: string[] = [];
+    const handlers = new WebhookHandlers(
+      dbService,
+      {
+        execute: async () => {
+          throw new Error("a Spotlight was provisioned as an Event Tier");
+        },
+      } as unknown as ProvisionPurchaseService,
+      new DeactivatePurchaseService(dbService),
+      new FulfillCheckoutService(dbService),
+      new RevokeWeekPassService(dbService),
+      new SyncSubscriptionService(dbService),
+      {
+        execute: async (session: { id: string }) => {
+          fulfilled.push(session.id);
+        },
+      } as unknown as FulfillSpotlightService
+    );
+
+    await handlers.checkoutSessionCompleted({
+      data: {
+        object: {
+          id: "cs_test_spotlight",
+          mode: "payment",
+          payment_status: "paid",
+          metadata: { purchase: "spotlight" },
+        },
+      },
+    } as unknown as Stripe.Event);
+
+    assert.deepEqual(fulfilled, ["cs_test_spotlight"]);
   });
 
   // A subscription.updated event for `subscriptionId` with this status.
