@@ -95,37 +95,35 @@ function useConfirmReturnFromCheckout() {
     from: "/_app/(routes)/recruiting/my-spotlights",
   });
   const navigate = useNavigate();
-  const { mutate } = useConfirmSpotlight();
+  const { mutateAsync } = useConfirmSpotlight();
   const confirmedSessionId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!session_id || confirmedSessionId.current === session_id) return;
     confirmedSessionId.current = session_id;
 
-    mutate(
-      { body: { sessionId: session_id } },
-      {
-        onSuccess: ({ sent }) => {
-          if (sent) {
-            toastManager.add({
-              title: "Spotlight sent",
-              description:
-                "Your profile is now featured in that program's rotation for 7 days.",
-              type: "success",
-            });
-          }
-        },
-        onError: toastApiError,
-        onSettled: () => {
-          navigate({
-            to: "/recruiting/my-spotlights",
-            search: {},
-            replace: true,
+    // StrictMode remounts in development, which drops callbacks passed to
+    // mutate(); the promise settles either way.
+    mutateAsync({ body: { sessionId: session_id } })
+      .then(({ sent }) => {
+        if (sent) {
+          toastManager.add({
+            title: "Spotlight sent",
+            description:
+              "Your profile is now featured in that program's rotation for 7 days.",
+            type: "success",
           });
-        },
-      },
-    );
-  }, [session_id, mutate, navigate]);
+        }
+      })
+      .catch(toastApiError)
+      .finally(() => {
+        navigate({
+          to: "/recruiting/my-spotlights",
+          search: {},
+          replace: true,
+        });
+      });
+  }, [session_id, mutateAsync, navigate]);
 }
 
 export function MySpotlightsPage() {
