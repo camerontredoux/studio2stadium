@@ -8,7 +8,7 @@ export default class DeleteEventController {
   async handle(ctx: HttpContext, service: DeleteEventService) {
     const payload = await ctx.request.validateUsing(deleteEventSchema);
 
-    await service.execute(payload);
+    await service.execute(ctx.session.profileId, payload);
 
     return ctx.response.noContent();
   }

@@ -1,17 +1,18 @@
 import { danceEvents } from "#database/schema/events";
 import { DatabaseService } from "#database/service";
+import { E_NOT_FOUND } from "#exceptions/not-found";
 import { inject } from "@adonisjs/core";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { EditEventSchema } from "./schema.ts";
 
 @inject()
 export class EditEventService {
   constructor(private db: DatabaseService) {}
 
-  async execute(payload: EditEventSchema) {
+  async execute(schoolId: string, payload: EditEventSchema) {
     const { params, ...data } = payload;
 
-    await this.db.use((db) =>
+    const updated = await this.db.use((db) =>
       db
         .update(danceEvents)
         .set({
@@ -23,7 +24,14 @@ export class EditEventService {
             ? new Date(data.endDatetime)
             : undefined,
         })
-        .where(eq(danceEvents.id, params.id))
+        .where(
+          and(eq(danceEvents.id, params.id), eq(danceEvents.schoolId, schoolId))
+        )
+        .returning({ id: danceEvents.id })
     );
+
+    if (updated.length === 0) {
+      throw new E_NOT_FOUND("Event not found");
+    }
   }
 }
