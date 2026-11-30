@@ -9427,6 +9427,28 @@
         "description": "Returns the price of a Priority Spotlight from Stripe"
       }
     },
+    "/dancers/me/spotlights/programs": {
+      "get": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DancersMeSpotlightsProgramsResponse"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Dancers"
+        ],
+        "summary": "Get spotlight programs",
+        "description": "Returns the programs a dancer can send a Priority Spotlight to, leaving out internal, admin and Org admin accounts"
+      }
+    },
     "/dancers/submissions": {
       "get": {
         "parameters": [],
@@ -24658,6 +24680,39 @@
           "amount",
           "currency"
         ]
+      },
+      "DancersMeSpotlightsProgramsResponse": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "avatar": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "avatar",
+            "id",
+            "name",
+            "username"
+          ]
+        }
       },
       "DancersSubmissionsResponse": {
         "type": "array",

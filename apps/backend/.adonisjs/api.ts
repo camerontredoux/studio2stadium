@@ -771,6 +771,10 @@ type DancersMeSpotlightsPriceGetHead = {
   request: unknown
   response: MakeTuyauResponse<import('../app/modules/dancers/get-spotlight-price/controller.ts').default['handle'], false>
 }
+type DancersMeSpotlightsProgramsGetHead = {
+  request: unknown
+  response: MakeTuyauResponse<import('../app/modules/dancers/get-spotlight-programs/controller.ts').default['handle'], false>
+}
 type DancersSubmissionsGetHead = {
   request: unknown
   response: MakeTuyauResponse<import('../app/modules/dancers/common-recruiting/get-submissions/controller.ts').default['handle'], false>
@@ -2124,6 +2128,12 @@ export interface ApiDefinition {
           };
           '$get': DancersMeSpotlightsPriceGetHead;
           '$head': DancersMeSpotlightsPriceGetHead;
+        };
+        'programs': {
+          '$url': {
+          };
+          '$get': DancersMeSpotlightsProgramsGetHead;
+          '$head': DancersMeSpotlightsProgramsGetHead;
         };
       };
     };

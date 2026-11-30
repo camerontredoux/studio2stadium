@@ -8930,6 +8930,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dancers/me/spotlights/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get spotlight programs
+         * @description Returns the programs a dancer can send a Priority Spotlight to, leaving out internal, admin and Org admin accounts
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DancersMeSpotlightsProgramsResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/dancers/submissions": {
         parameters: {
             query?: never;
@@ -15048,6 +15087,12 @@ export interface components {
             amount: number;
             currency: string;
         };
+        DancersMeSpotlightsProgramsResponse: {
+            avatar: string | null;
+            id: string;
+            name: string;
+            username: string;
+        }[];
         DancersSubmissionsResponse: {
             id: string;
             /** @enum {string} */

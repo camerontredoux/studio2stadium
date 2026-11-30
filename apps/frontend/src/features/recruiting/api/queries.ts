@@ -9,6 +9,6 @@ export const recruitingQueries = {
   spotlightPrice: () =>
     $api.queryOptions("get", "/dancers/me/spotlights/price"),
   following: () => $api.queryOptions("get", "/dancers/me/following"),
-  // Every program registered on S2S — the selectable targets for a spotlight.
-  programs: () => $api.queryOptions("get", "/schools"),
+  programs: () =>
+    $api.queryOptions("get", "/dancers/me/spotlights/programs"),
 };

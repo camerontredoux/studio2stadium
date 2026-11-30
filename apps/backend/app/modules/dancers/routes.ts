@@ -19,6 +19,8 @@ const ConfirmSpotlightController = () =>
   import("./confirm-spotlight/controller.ts");
 const GetSpotlightPriceController = () =>
   import("./get-spotlight-price/controller.ts");
+const GetSpotlightProgramsController = () =>
+  import("./get-spotlight-programs/controller.ts");
 const GetSportsController = () => import("./profile/get-sports/controller.ts");
 const UpdateSportsController = () =>
   import("./profile/update-sports/controller.ts");
@@ -175,6 +177,13 @@ router
           summary: "Get the spotlight price",
           description: "Returns the price of a Priority Spotlight from Stripe",
         });
+        router
+          .get("spotlights/programs", [GetSpotlightProgramsController])
+          .openapi({
+            summary: "Get spotlight programs",
+            description:
+              "Returns the programs a dancer can send a Priority Spotlight to, leaving out internal, admin and Org admin accounts",
+          });
       })
       .prefix("me")
       .use(middleware.dancer());
