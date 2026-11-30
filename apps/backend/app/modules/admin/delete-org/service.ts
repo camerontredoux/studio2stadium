@@ -1,3 +1,4 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { eventTierPurchases } from "#database/schema/event-tier-purchases";
 import { orgEvents } from "#database/schema/org-events";
 import { organizations } from "#database/schema/organizations";
@@ -26,7 +27,7 @@ export class Service {
 
   async execute({ params }: Validator) {
     try {
-      return await this.db.tx(async (tx) => {
+      const removed = await this.db.tx(async (tx) => {
         if (await hasPurchases(tx, params.id)) {
           throw new PurchasedOrgDeleteError();
         }
@@ -38,6 +39,8 @@ export class Service {
 
         return !!deleted;
       });
+      if (removed) await forgetPublicOrgs();
+      return removed;
     } catch (error) {
       // A purchase committed between the check and the delete: the RESTRICT
       // foreign key on the sale stops the delete. Report it as the same refusal

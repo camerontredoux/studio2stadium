@@ -1,7 +1,11 @@
 import { AuthLayout } from "@/components/layouts/auth-layout";
 import { organizerRedirect } from "@/features/org/lib/org-destination";
 import { Spinner } from "@/components/ui/spinner";
-import { queries, SessionNetworkError } from "@/lib/session";
+import {
+  consumeLostSessionReason,
+  queries,
+  SessionNetworkError,
+} from "@/lib/session";
 import {
   createFileRoute,
   Outlet,
@@ -20,7 +24,7 @@ export const Route = createFileRoute("/_onboarding")({
       if (!session) {
         throw redirect({
           to: "/login",
-          search: { redirect: location.href, reason: "access_denied" },
+          search: { redirect: location.href, reason: consumeLostSessionReason() },
         });
       }
 

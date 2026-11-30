@@ -4,12 +4,20 @@ import { SCHOOL_CENTRIC_SCORING } from "#modules/schools/get-recommended-program
 import { subscriptionGivesAccess, weekPassRunning } from "#shared/plans";
 import { biographyText } from "#utils/biography";
 import { imageUrl } from "#utils/image-url";
+import cache from "@adonisjs/cache/services/main";
 import { inject } from "@adonisjs/core";
 
 // Cap the school-facing dancer recommendations to a focused top-N list,
 // mirroring the dancer-facing program recommender. Applied when the caller
 // doesn't request an explicit limit.
 const DEFAULT_LIMIT = 20;
+
+/**
+ * Every recommendable dancer, the same for all schools. Cached so a feed load
+ * does not reload the whole dancer table; each school's own favorites and
+ * preferences are still read fresh on every request.
+ */
+export const DANCER_CANDIDATES_CACHE_KEY = "recommendations:dancer-candidates";
 
 type MatchTier = "excellent" | "good" | "partial" | "unqualified" | null;
 
@@ -146,15 +154,26 @@ export class Service {
   }
 
   private async getDancers(schoolProfileId: string) {
-    // Exclude dancers the school has already favorited.
-    const favorited = await this.db.use((db) =>
-      db.query.favorites.findMany({
-        where: { schoolId: schoolProfileId },
-        columns: { dancerId: true },
-      })
-    );
-    const favoritedIds = new Set(favorited.map((f) => f.dancerId));
+    const [favorited, candidates] = await Promise.all([
+      this.db.use((db) =>
+        db.query.favorites.findMany({
+          where: { schoolId: schoolProfileId },
+          columns: { dancerId: true },
+        })
+      ),
+      cache.getOrSet({
+        key: DANCER_CANDIDATES_CACHE_KEY,
+        ttl: "5m",
+        factory: () => this.getCandidates(),
+      }),
+    ]);
 
+    // Exclude dancers the school has already favorited.
+    const favoritedIds = new Set(favorited.map((f) => f.dancerId));
+    return candidates.filter((dancer) => !favoritedIds.has(dancer.id));
+  }
+
+  private async getCandidates() {
     // Only paying dancers (a subscription or a Week Pass) are surfaced to schools.
     const premiumUserIds = await this.getPremiumUserIds();
 
@@ -189,11 +208,7 @@ export class Service {
     );
 
     return dancers.flatMap((dancer) => {
-      if (
-        !dancer.user ||
-        favoritedIds.has(dancer.id) ||
-        !premiumUserIds.has(dancer.userId)
-      ) {
+      if (!dancer.user || !premiumUserIds.has(dancer.userId)) {
         return [];
       }
       return [{ ...dancer, user: dancer.user }];

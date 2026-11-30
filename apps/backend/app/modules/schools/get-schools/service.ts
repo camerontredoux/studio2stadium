@@ -11,20 +11,39 @@ type SchoolProfileWhere = NonNullable<
   Parameters<typeof db.query.schoolProfiles.findMany>[0]
 >["where"];
 
+export const SCHOOLS_PAGE_SIZE = 20;
+
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
 @inject()
 export class Service {
   constructor(private db: DatabaseService) {}
 
-  async execute(filters: Validator, override: boolean, userId: string) {
+  /**
+   * Lists schools by name. With a page number it returns that page of
+   * `SCHOOLS_PAGE_SIZE` schools and the next page number, or null on the
+   * last page. Without one it returns every school.
+   */
+  async execute(
+    filters: Validator,
+    override: boolean,
+    userId: string,
+    page: number | null
+  ) {
     const wheres = this.buildFilters(filters, userId);
 
-    const schools = await this.db.use((db) =>
+    const rows = await this.db.use((db) =>
       db.query.schoolProfiles.findMany({
         where: {
           ...wheres,
           user: {
             role: override ? undefined : "user",
             verified: true,
+          },
+          NOT: {
+            application: { status: { in: ["pending", "rejected"] } },
           },
         },
         columns: {
@@ -43,15 +62,17 @@ export class Service {
               username: true,
             },
           },
-          application: {
-            columns: {
-              status: true,
-            },
-          },
         },
         orderBy: {
           name: "asc",
+          id: "asc",
         },
+        ...(page === null
+          ? {}
+          : {
+              limit: SCHOOLS_PAGE_SIZE + 1,
+              offset: page * SCHOOLS_PAGE_SIZE,
+            }),
         extras: {
           events: (table) =>
             db.$count(danceEvents, eq(danceEvents.schoolId, table.id)),
@@ -61,29 +82,30 @@ export class Service {
       })
     );
 
-    return schools.flatMap((school) => {
-      if (!school.user) return [];
-      if (
-        school.application?.status === "pending" ||
-        school.application?.status === "rejected"
-      )
-        return [];
+    const hasNextPage = page !== null && rows.length > SCHOOLS_PAGE_SIZE;
 
-      const { user, application, ...schoolProfile } = school;
+    const schools = rows
+      .slice(0, page === null ? undefined : SCHOOLS_PAGE_SIZE)
+      .flatMap(({ user, ...schoolProfile }) => {
+        if (!user) return [];
+        return [
+          {
+            ...schoolProfile,
+            username: user.username,
+            avatar: imageUrl(user.avatar, "avatar"),
+          },
+        ];
+      });
 
-      return [
-        {
-          ...schoolProfile,
-          username: user.username,
-          avatar: imageUrl(user.avatar, "avatar"),
-        },
-      ];
-    });
+    return { schools, nextPage: hasNextPage ? page + 1 : null };
   }
 
   buildFilters(filters: Validator, userId: string) {
     const where: SchoolProfileWhere = {};
 
+    if (filters.name) {
+      where.name = { ilike: `%${escapeLike(filters.name)}%` };
+    }
     if (filters.following) {
       where.followers = {
         userId,

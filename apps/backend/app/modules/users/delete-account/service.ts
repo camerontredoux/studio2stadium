@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { videoUploads, videos } from "#database/schema/media";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
@@ -60,6 +61,7 @@ export class Service {
       );
       throw new Error("Failed to delete account. Please contact support.");
     }
+    await forgetSchoolLists();
 
     // Remove the user's videos from Cloudflare Stream. The account is already
     // gone, so a Cloudflare failure is logged rather than thrown.

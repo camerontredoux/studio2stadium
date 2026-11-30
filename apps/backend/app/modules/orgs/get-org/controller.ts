@@ -1,3 +1,4 @@
+import { orgLogoUrl } from "#shared/org/logo-url";
 import { inject } from "@adonisjs/core";
 import type { HttpContext } from "@adonisjs/core/http";
 import { GetOrgService } from "./service.ts";
@@ -36,7 +37,7 @@ export default class GetOrgController {
       id: org.id,
       slug: org.slug,
       name: org.name,
-      logoUrl: org.logoUrl,
+      logoUrl: orgLogoUrl(org.logoUrl),
       primaryColor: org.primaryColor,
       accentColor: org.accentColor,
       features: org.features,

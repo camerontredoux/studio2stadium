@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { schoolSports } from "#database/schema/sports";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
@@ -21,5 +22,6 @@ export class Service {
         );
       }
     });
+    await forgetSchoolLists();
   }
 }

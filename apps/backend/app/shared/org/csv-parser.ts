@@ -89,7 +89,9 @@ function parseCsv<T extends object>(
 export async function normalizeRowEmails<T extends { email: string }>(
   rows: T[]
 ): Promise<T[]> {
-  const normalized = await Promise.all(rows.map((r) => normalizeEmail(r.email)));
+  const normalized = await Promise.all(
+    rows.map((r) => normalizeEmail(r.email))
+  );
   return rows.map((r, i) => ({ ...r, email: normalized[i]! }));
 }
 

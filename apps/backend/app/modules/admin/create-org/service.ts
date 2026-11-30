@@ -1,3 +1,4 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { organizations } from "#database/schema/organizations";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
@@ -14,7 +15,7 @@ export class Service {
         .values({
           name: input.name,
           slug: input.slug,
-          logoUrl: input.logoUrl,
+          logoUrl: input.logoKey,
           primaryColor: input.primaryColor,
           accentColor: input.accentColor,
           features: input.features ?? {},
@@ -23,6 +24,7 @@ export class Service {
         .returning()
     );
 
+    await forgetPublicOrgs();
     return org;
   }
 }

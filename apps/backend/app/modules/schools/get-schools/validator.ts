@@ -46,6 +46,7 @@ const csvEnum =
 
 export const validator = vine.create(
   vine.object({
+    name: vine.string().trim().optional(),
     commonRecruiting: vine.boolean().optional(),
     following: vine.boolean().optional(),
     upcomingEvents: vine.boolean().optional(),
@@ -56,6 +57,7 @@ export const validator = vine.create(
     styles: vine.string().transform(csvEnum(styleCodes)).optional(),
     competitiveCircuit: vine.enum(competitiveCircuitCodes).optional(),
     teamSelection: vine.enum(teamSelectionCodes).optional(),
+    page: vine.number().withoutDecimals().min(0).optional(),
   })
 );
 

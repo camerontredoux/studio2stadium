@@ -5,7 +5,11 @@ import { ToastProvider } from "@/components/ui/toast";
 import { notificationQueries } from "@/features/notifications/api/queries";
 import { organizerRedirect } from "@/features/org/lib/org-destination";
 import { createAccess } from "@/lib/access/access";
-import { queries, SessionNetworkError } from "@/lib/session";
+import {
+  consumeLostSessionReason,
+  queries,
+  SessionNetworkError,
+} from "@/lib/session";
 import {
   useWatchVideoUploads,
   VideoProcessingProvider,
@@ -23,7 +27,7 @@ export const Route = createFileRoute("/_app")({
       if (!session) {
         throw redirect({
           to: "/login",
-          search: { redirect: location.href, reason: "access_denied" },
+          search: { redirect: location.href, reason: consumeLostSessionReason() },
         });
       }
 

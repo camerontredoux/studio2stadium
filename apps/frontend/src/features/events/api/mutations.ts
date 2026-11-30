@@ -1,9 +1,13 @@
 import { $api, type ApiSchemas } from "@/lib/api/client";
-import { type QueryKey, useQueryClient } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  type QueryKey,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { eventQueries } from "./queries";
 
 type EventDetail = ApiSchemas["EventsIdResponse"];
-type EventsList = ApiSchemas["EventsResponse"];
+type EventsList = InfiniteData<ApiSchemas["EventsResponse"]>;
 type GlobalEventsList = ApiSchemas["EventsGlobalResponse"];
 type MutationContext = {
   previousDetail: EventDetail | undefined;
@@ -40,12 +44,18 @@ export function useSaveEvent(id: string) {
       queryClient.setQueriesData<EventsList>(
         { queryKey: listsQueryKey },
         (old) =>
-          old?.map((month) => ({
-            ...month,
-            events: month.events.map((event) =>
-              event.id === id ? { ...event, saved: true } : event,
-            ),
-          })),
+          old && {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              months: page.months.map((month) => ({
+                ...month,
+                events: month.events.map((event) =>
+                  event.id === id ? { ...event, saved: true } : event,
+                ),
+              })),
+            })),
+          },
       );
 
       return { previousDetail, previousLists };
@@ -96,12 +106,18 @@ export function useUnsaveEvent(id: string) {
       queryClient.setQueriesData<EventsList>(
         { queryKey: listsQueryKey },
         (old) =>
-          old?.map((month) => ({
-            ...month,
-            events: month.events.map((event) =>
-              event.id === id ? { ...event, saved: false } : event,
-            ),
-          })),
+          old && {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              months: page.months.map((month) => ({
+                ...month,
+                events: month.events.map((event) =>
+                  event.id === id ? { ...event, saved: false } : event,
+                ),
+              })),
+            })),
+          },
       );
 
       return { previousDetail, previousLists };

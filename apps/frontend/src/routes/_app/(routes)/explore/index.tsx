@@ -12,9 +12,8 @@ export const Route = createFileRoute("/_app/(routes)/explore/")({
     access.guard(access.is("core", "dancer"));
   },
   loader: ({ context: { queryClient }, deps: { search } }) => {
-    const { name: _, ...filters } = search;
     queryClient.prefetchQuery(exploreQueries.schoolsFilters());
-    queryClient.prefetchQuery(exploreQueries.schools(filters));
+    queryClient.prefetchInfiniteQuery(exploreQueries.schools(search));
   },
   component: RouteComponent,
 });

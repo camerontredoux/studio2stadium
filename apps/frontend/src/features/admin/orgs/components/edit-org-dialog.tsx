@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTab } from "@/components/ui/tabs";
 import { toastManager } from "@/components/ui/toast-manager";
 import { useUpdateOrg } from "@/features/admin/api/mutations";
 import { EventCapabilitiesPanel } from "./event-capabilities-panel";
+import { type OrgLogoChange, OrgLogoUpload } from "./org-logo-upload";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -34,7 +35,6 @@ const profileSchema = z.object({
     .min(1, "Slug is required")
     .max(64)
     .regex(/^[a-z0-9-]+$/, "Only lowercase letters, numbers, and hyphens"),
-  logoUrl: z.string().optional().or(z.literal("")),
   primaryColor: z.string().max(16).optional().or(z.literal("")),
   accentColor: z.string().max(16).optional().or(z.literal("")),
 });
@@ -110,13 +110,15 @@ export function EditOrgDialog({ org, onOpenChange }: EditOrgDialogProps) {
   const [coachVideoUrl, setCoachVideoUrl] = useState("");
   const [dancerVideoEnabled, setDancerVideoEnabled] = useState(false);
   const [dancerVideoUrl, setDancerVideoUrl] = useState("");
+  // Unset until the admin uploads or removes a logo, so saving other fields
+  // leaves the stored logo alone.
+  const [logo, setLogo] = useState<OrgLogoChange>();
 
   const form = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       name: "",
       slug: "",
-      logoUrl: "",
       primaryColor: "",
       accentColor: "",
     },
@@ -127,7 +129,6 @@ export function EditOrgDialog({ org, onOpenChange }: EditOrgDialogProps) {
       form.reset({
         name: org.name,
         slug: org.slug,
-        logoUrl: org.logoUrl ?? "",
         primaryColor: org.primaryColor ?? "",
         accentColor: org.accentColor ?? "",
       });
@@ -156,6 +157,7 @@ export function EditOrgDialog({ org, onOpenChange }: EditOrgDialogProps) {
       setDancerVideoEnabled(Boolean(dwv));
       setDancerVideoUrl(typeof dwv === "string" ? dwv : "");
 
+      setLogo(undefined);
       setActiveTab("profile");
     }
   }, [org, form]);
@@ -168,7 +170,7 @@ export function EditOrgDialog({ org, onOpenChange }: EditOrgDialogProps) {
         body: {
           name: data.name,
           slug: data.slug,
-          logoUrl: data.logoUrl || null,
+          ...(logo && { logoKey: logo.key }),
           primaryColor: data.primaryColor || null,
           accentColor: data.accentColor || null,
         },
@@ -318,17 +320,13 @@ export function EditOrgDialog({ org, onOpenChange }: EditOrgDialogProps) {
                     </Field>
                   )}
                 />
-                <Controller
-                  control={form.control}
-                  name="logoUrl"
-                  render={({ field, fieldState }) => (
-                    <Field name={field.name} invalid={fieldState.invalid}>
-                      <FieldLabel>Logo URL</FieldLabel>
-                      <Input {...field} placeholder="https://..." />
-                      <FieldError error={fieldState.error} />
-                    </Field>
-                  )}
-                />
+                <Field>
+                  <FieldLabel>Logo</FieldLabel>
+                  <OrgLogoUpload
+                    preview={logo ? logo.preview : (org?.logoUrl ?? null)}
+                    onChange={setLogo}
+                  />
+                </Field>
                 <div className="grid grid-cols-2 gap-4">
                   <Controller
                     control={form.control}
