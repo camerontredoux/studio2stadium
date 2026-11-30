@@ -222,13 +222,11 @@ test.group(
       const buyer = await makeUser("claimer");
       const result = await provision.execute(input("cs_claim_ok", buyer.email));
       const { token, userId } = claimLink(fake);
+      const bearer = `Bearer ${await tokenFor(client, buyer.email)}`;
 
       const res = await client
         .post("/event-tiers/claim")
-        .header(
-          "Authorization",
-          `Bearer ${await tokenFor(client, buyer.email)}`
-        )
+        .header("Authorization", bearer)
         .json({ token, userId });
 
       res.assertStatus(200);
@@ -250,6 +248,14 @@ test.group(
       assert.isNotNull(await emailVerifiedAt(buyer.id));
       assert.isNotNull(await claimedAtOf("cs_claim_ok"));
       assert.isNull(await redis.get(claimTokenKey(buyer.id)));
+
+      const session = await client
+        .get("/auth/session")
+        .header("Authorization", bearer);
+      session.assertStatus(200);
+      assert.deepEqual(session.body().orgMemberships, [
+        { orgSlug: result.org.slug, role: "admin", type: "organizer" },
+      ]);
 
       const status = await client.get("/event-tiers/checkout/cs_claim_ok");
       assert.equal(status.body().nextStep, "sign_in");

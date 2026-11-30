@@ -11,7 +11,7 @@ export default class ChangePasswordController {
 
     await service.execute(session.id, payload);
 
-    await ctx.auth.use("redis").bump();
+    await ctx.auth.use("redis").revokeOtherSessions();
 
     return ctx.response.noContent();
   }

@@ -6,10 +6,12 @@ import type { HttpContext } from "@adonisjs/core/http";
 import redis from "@adonisjs/redis/services/main";
 import type { Connection } from "@adonisjs/redis/types";
 import { randomUUID } from "node:crypto";
+import { revokedAtKey, revokeUserSessions } from "./invalidate.ts";
 import type { RedisGuardOptions, RedisUserProviderContract } from "./types.ts";
 
 export type SessionData<SessionUser> = {
   version: number;
+  issuedAt?: number;
   user: SessionUser;
 };
 
@@ -164,6 +166,12 @@ export class RedisSessionGuard<
     );
   }
 
+  async #isRevoked(userId: string, issuedAt: number | undefined) {
+    const revokedAt = await this.#connection.get(revokedAtKey(userId));
+    if (!revokedAt) return false;
+    return (issuedAt ?? 0) < Number.parseInt(revokedAt, 10);
+  }
+
   async #validateVersion(userId: string, cachedVersion: number) {
     const version = await this.#getVersion(userId);
     return { valid: version === cachedVersion, version };
@@ -277,6 +285,11 @@ export class RedisSessionGuard<
     );
 
     const userId = cachedUser.getId();
+    if (await this.#isRevoked(userId, session.issuedAt)) {
+      await this.#connection.del(this.#sessionId!);
+      throw this.#authenticationFailed();
+    }
+
     const { version, valid } = await this.#validateVersion(
       userId,
       session.version
@@ -287,19 +300,23 @@ export class RedisSessionGuard<
       await this.#refreshSession();
     }
 
-    return { valid, userId, version };
+    return { valid, userId, version, issuedAt: session.issuedAt };
   }
 
   /**
    * Authenticate via the Redis session.
    */
-  async #authenticateViaDatabase(userId: string, version: number) {
+  async #authenticateViaDatabase(
+    userId: string,
+    version: number,
+    issuedAt: number | undefined
+  ) {
     const user = await this.#userProvider.findById(userId);
     if (!user) {
       throw this.#authenticationFailed();
     }
 
-    await this.#commitSession({ version, user: user.getOriginal() });
+    await this.#commitSession({ version, issuedAt, user: user.getOriginal() });
     await this.#authenticationSucceeded(user.getOriginal());
   }
 
@@ -308,10 +325,11 @@ export class RedisSessionGuard<
    * First checks the session cache, then falls back to provider.
    */
   async #authenticateViaId(): Promise<User> {
-    const { valid, userId, version } = await this.#authenticateViaRedis();
+    const { valid, userId, version, issuedAt } =
+      await this.#authenticateViaRedis();
 
     if (!valid) {
-      await this.#authenticateViaDatabase(userId, version);
+      await this.#authenticateViaDatabase(userId, version, issuedAt);
     }
 
     return this.user!;
@@ -413,7 +431,11 @@ export class RedisSessionGuard<
     this.isRefreshed = false;
 
     const version = await this.#bumpVersion(providerUser.getId());
-    const session = { version, user: providerUser.getOriginal() };
+    const session = {
+      version,
+      issuedAt: Date.now(),
+      user: providerUser.getOriginal(),
+    };
     await this.#commitSession(session, true);
 
     this.setSessionCookie();
@@ -447,6 +469,18 @@ export class RedisSessionGuard<
     this.#clearCacheCookie();
 
     this.isRefreshed = true;
+  }
+
+  /**
+   * Signs out every session of the current user except this one.
+   */
+  async revokeOtherSessions() {
+    const session = await this.#getUserFromSession();
+    if (!session) throw this.#authenticationFailed();
+    const user = await this.#userProvider.createUserForGuard(this.user!);
+
+    const revokedAt = await revokeUserSessions(user.getId());
+    await this.#commitSession({ ...session, issuedAt: revokedAt });
   }
 
   /**

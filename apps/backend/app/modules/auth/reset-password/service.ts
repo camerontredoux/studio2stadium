@@ -4,7 +4,7 @@ import { E_BAD_REQUEST } from "#exceptions/bad-request";
 import { inject } from "@adonisjs/core";
 import hash from "@adonisjs/core/services/hash";
 import { eq } from "drizzle-orm";
-import { invalidateUserSessions } from "#auth/invalidate";
+import { revokeUserSessions } from "#auth/invalidate";
 import { completePendingClaims } from "#modules/event-tiers/claim/complete";
 import { consumePasswordToken } from "../password-tokens.ts";
 import { Validator } from "./validator.ts";
@@ -51,7 +51,7 @@ export class Service {
     const setsUp =
       consumed.outcome === "consumed" && consumed.purpose === "setup";
 
-    const claimed = await this.db.tx(async (tx) => {
+    await this.db.tx(async (tx) => {
       await tx
         .update(users)
         .set(setsUp ? { password, verified: true } : { password })
@@ -61,11 +61,9 @@ export class Service {
       // user reads that inbox. That is what an Org bought for this account is
       // waiting for, so any such claim completes here too: a buyer who lost
       // the claim email finishes by resetting their password.
-      return await completePendingClaims(tx, payload.userId);
+      await completePendingClaims(tx, payload.userId);
     });
 
-    // The session carries the user's Org memberships; refresh any that are
-    // open so a claimed Org shows up.
-    if (claimed.length > 0) await invalidateUserSessions(payload.userId);
+    await revokeUserSessions(payload.userId);
   }
 }
