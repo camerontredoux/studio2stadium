@@ -1,3 +1,4 @@
+import { CommonRecruitGuard } from "@/features/recruiting/components/common-recruit-guard";
 import { SchoolSubmissionsPage } from "@/features/recruiting/components/school";
 import { SubmissionsPage } from "@/features/recruiting/components/submissions/submissions-page";
 import { useSession } from "@/lib/session";
@@ -14,5 +15,9 @@ function RecruitingIndexPage() {
     return <SchoolSubmissionsPage />;
   }
 
-  return <SubmissionsPage />;
+  return (
+    <CommonRecruitGuard>
+      <SubmissionsPage />
+    </CommonRecruitGuard>
+  );
 }
