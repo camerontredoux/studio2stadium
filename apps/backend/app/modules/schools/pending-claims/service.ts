@@ -6,8 +6,9 @@ import {
 } from "#database/schema/schools";
 import { eventRosters, orgEvents } from "#database/schema/org-events";
 import { orgMemberships } from "#database/schema/organizations";
+import { users } from "#database/schema/users";
 import { inject } from "@adonisjs/core";
-import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
+import { and, eq, isNull, notInArray, sql, type SQL } from "drizzle-orm";
 import { rosterTypeMembershipConflict } from "#shared/org/membership";
 
 @inject()
@@ -24,6 +25,9 @@ export class PendingClaimsService {
     );
     if (!profile) return { schoolName: null, claims: [] };
 
+    const email = await this.accountEmail(userId);
+    if (!email) return { schoolName: profile.name, claims: [] };
+
     const dismissed = await this.db.use((db) =>
       db
         .select({ rosterId: suggestedClaimDismissals.rosterId })
@@ -33,9 +37,7 @@ export class PendingClaimsService {
     const dismissedIds = dismissed.map((d) => d.rosterId);
 
     const baseCondition = and(
-      eq(eventRosters.type, "coach"),
-      isNull(eventRosters.userId),
-      sql`lower(${eventRosters.organization}) = lower(${profile.name})`,
+      this.claimableBy(email),
       dismissedIds.length > 0
         ? notInArray(eventRosters.id, dismissedIds)
         : undefined
@@ -61,11 +63,14 @@ export class PendingClaimsService {
   }
 
   async claim(userId: string, rosterId: string) {
+    const email = await this.accountEmail(userId);
+    if (!email) return { notFound: true } as const;
+
     return this.db.tx(async (tx) => {
       const [roster] = await tx
         .select()
         .from(eventRosters)
-        .where(and(eq(eventRosters.id, rosterId), isNull(eventRosters.userId)))
+        .where(and(eq(eventRosters.id, rosterId), this.claimableBy(email)))
         .limit(1);
 
       if (!roster) {
@@ -116,6 +121,25 @@ export class PendingClaimsService {
             suggestedClaimDismissals.rosterId,
           ],
         })
+    );
+  }
+
+  private async accountEmail(userId: string) {
+    const [row] = await this.db.use((db) =>
+      db
+        .select({ email: users.displayEmail })
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1)
+    );
+    return row?.email ?? null;
+  }
+
+  private claimableBy(email: string): SQL | undefined {
+    return and(
+      eq(eventRosters.type, "coach"),
+      isNull(eventRosters.userId),
+      sql`lower(${eventRosters.email}) = lower(${email})`
     );
   }
 }
