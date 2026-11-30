@@ -7,15 +7,16 @@ import {
   FrameTitle,
 } from "@/components/ui/frame";
 import { Separator } from "@/components/ui/separator";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { eventQueries } from "../../api/queries";
 
 export function MoreEvents() {
   const { eventId } = useParams({ from: "/_app/(routes)/events/$eventId" });
-  const { data } = useSuspenseQuery(eventQueries.events());
+  const { data } = useSuspenseInfiniteQuery(eventQueries.events());
 
-  const events = data
+  const events = data.pages
+    .flatMap((page) => page.months)
     .flatMap((group) => group.events)
     .filter((e) => e.id !== eventId)
     .slice(0, 3);

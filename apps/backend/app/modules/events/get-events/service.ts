@@ -16,12 +16,20 @@ type OrganizerWhere = NonNullable<
   NonNullable<Extract<DanceEventWhere, { organizer?: unknown }>>["organizer"]
 >;
 
+export const EVENTS_PAGE_SIZE = 60;
+
 @inject()
 export class Service {
   constructor(private db: DatabaseService) {}
 
+  /**
+   * One page of upcoming events in date order, grouped by month name, and
+   * the next page number, or null on the last page.
+   */
   async execute(userId: string, filters: Validator) {
-    const events = await this.findEvents(userId, filters);
+    const page = filters.page ?? 0;
+    const rows = await this.findEvents(userId, filters, page);
+    const events = rows.slice(0, EVENTS_PAGE_SIZE);
 
     const groupedEvents = events.reduce((acc, event) => {
       const month = event.startDatetime.toLocaleString("en-US", {
@@ -39,10 +47,15 @@ export class Service {
       return acc;
     }, new Map<string, FormattedEvent[]>());
 
-    return Array.from(groupedEvents, ([month, monthEvents]) => ({
+    const months = Array.from(groupedEvents, ([month, monthEvents]) => ({
       month,
       events: monthEvents,
     }));
+
+    return {
+      months,
+      nextPage: rows.length > EVENTS_PAGE_SIZE ? page + 1 : null,
+    };
   }
 
   formatEvent({ organizer, startDatetime, ...event }: Event) {
@@ -60,7 +73,7 @@ export class Service {
     };
   }
 
-  async findEvents(userId: string, filters: Validator) {
+  async findEvents(userId: string, filters: Validator, page: number) {
     const { eventWhere, organizerWhere } = this.buildFilters(filters);
 
     return await this.db.use((db) =>
@@ -105,7 +118,10 @@ export class Service {
         },
         orderBy: {
           startDatetime: "asc",
+          id: "asc",
         },
+        limit: EVENTS_PAGE_SIZE + 1,
+        offset: page * EVENTS_PAGE_SIZE,
       })
     );
   }

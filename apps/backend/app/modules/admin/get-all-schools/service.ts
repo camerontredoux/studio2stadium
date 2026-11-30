@@ -36,11 +36,7 @@ export class Service {
     );
 
     return schools
-      .filter(
-        (school) =>
-          school.user &&
-          school.user.verified
-      )
+      .filter((school) => school.user && school.user.verified)
       .map((school) => ({
         id: school.id,
         name: school.name,

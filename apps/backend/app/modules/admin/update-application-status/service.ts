@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { invalidateUserSessions } from "#auth/invalidate";
 import { schoolApplications } from "#database/schema/schools";
 import { users } from "#database/schema/users";
@@ -46,6 +47,8 @@ export class Service {
         .set({ status, notes })
         .where(eq(schoolApplications.id, params.id));
     });
+
+    await forgetSchoolLists();
 
     // Force school to re-authenticate with updated status
     await invalidateUserSessions(school.userId);

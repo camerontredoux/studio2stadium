@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { danceEvents } from "#database/schema/events";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
@@ -25,6 +26,7 @@ export class Service {
     await this.db.use((db) =>
       db.delete(danceEvents).where(eq(danceEvents.id, params.id))
     );
+    await forgetSchoolLists();
 
     return { id: params.id };
   }

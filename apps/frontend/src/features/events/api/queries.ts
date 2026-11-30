@@ -1,6 +1,6 @@
 import type { FilterValue } from "@/components/shared/filters/types";
-import { $api } from "@/lib/api/client";
-import { keepPreviousData } from "@tanstack/react-query";
+import { $api, client } from "@/lib/api/client";
+import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
 
 export const eventQueries = {
   filters: () =>
@@ -10,21 +10,22 @@ export const eventQueries = {
       {},
       { staleTime: Infinity, gcTime: Infinity },
     ),
-  events: (search?: Record<string, FilterValue>) =>
-    $api.queryOptions(
-      "get",
-      "/events",
-      {
-        params: {
-          query: {
-            ...search,
-          },
-        },
+  events: (search?: Record<string, FilterValue>) => {
+    const query = { ...search };
+    return infiniteQueryOptions({
+      queryKey: ["get", "/events", "pages", query] as const,
+      queryFn: async ({ pageParam }) => {
+        const { data, error } = await client.GET("/events", {
+          params: { query: { ...query, page: pageParam } },
+        });
+        if (error) throw error;
+        return data;
       },
-      {
-        placeholderData: keepPreviousData,
-      },
-    ),
+      initialPageParam: 0,
+      getNextPageParam: (lastPage) => lastPage.nextPage ?? undefined,
+      placeholderData: keepPreviousData,
+    });
+  },
   upcoming: () => $api.queryOptions("get", "/events/upcoming"),
   globalEvents: () => $api.queryOptions("get", "/events/global"),
   upcomingGlobalEvents: () =>

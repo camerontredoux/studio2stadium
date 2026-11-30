@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
@@ -30,5 +31,6 @@ export class UpdateAvatarService {
         })
         .where(eq(users.id, userId))
     );
+    await forgetSchoolLists();
   }
 }

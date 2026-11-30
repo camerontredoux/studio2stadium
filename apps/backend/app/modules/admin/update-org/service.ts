@@ -1,3 +1,6 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
+import { ORG_LOGO_KEY } from "#shared/org/logo-url";
+import drive from "@adonisjs/drive/services/main";
 import { organizations } from "#database/schema/organizations";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
@@ -13,8 +16,9 @@ export class Service {
 
     if (data.name !== undefined) values.name = data.name;
     if (data.slug !== undefined) values.slug = data.slug;
-    if (data.logoUrl !== undefined) values.logoUrl = data.logoUrl;
-    if (data.primaryColor !== undefined) values.primaryColor = data.primaryColor;
+    if (data.logoKey !== undefined) values.logoUrl = data.logoKey;
+    if (data.primaryColor !== undefined)
+      values.primaryColor = data.primaryColor;
     if (data.accentColor !== undefined) values.accentColor = data.accentColor;
     if (data.features !== undefined) values.features = data.features;
     if (data.settings !== undefined) values.settings = data.settings;
@@ -27,6 +31,16 @@ export class Service {
 
     values.updatedAt = new Date();
 
+    const previous =
+      data.logoKey === undefined
+        ? undefined
+        : await this.db.use((db) =>
+            db.query.organizations.findFirst({
+              where: { id: params.id },
+              columns: { logoUrl: true },
+            })
+          );
+
     const [org] = await this.db.use((db) =>
       db
         .update(organizations)
@@ -34,6 +48,19 @@ export class Service {
         .where(eq(organizations.id, params.id))
         .returning()
     );
+
+    await forgetPublicOrgs();
+
+    // A replaced or removed uploaded logo has nothing left pointing at it.
+    const oldLogo = previous?.logoUrl;
+    if (
+      org &&
+      oldLogo &&
+      ORG_LOGO_KEY.test(oldLogo) &&
+      oldLogo !== org.logoUrl
+    ) {
+      await drive.use().delete(oldLogo);
+    }
 
     return org;
   }

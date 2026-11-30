@@ -1,9 +1,9 @@
 import type { ApiSchemas } from "@/lib/api/client";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { useElementScrollRestoration, useSearch } from "@tanstack/react-router";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { CalendarIcon } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useResizeObserver, useToggle } from "usehooks-ts";
 import { eventQueries } from "../../api/queries";
 import { EventsFilterSheet } from "../filters/filter-sheet";
@@ -11,7 +11,7 @@ import { EventCard } from "./event-card";
 import { EventEmpty } from "./event-empty";
 import { SavedToggle } from "./saved-toggle";
 
-type Events = ApiSchemas["EventsResponse"][number]["events"];
+type Events = ApiSchemas["EventsResponse"]["months"][number]["events"];
 
 type VirtualRow = { month: string; events: Events };
 
@@ -24,7 +24,13 @@ function getColumns(width: number) {
 export function EventList() {
   const search = useSearch({ from: "/_app/(routes)/events/" });
 
-  const { data } = useSuspenseQuery(eventQueries.events(search));
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = useSuspenseInfiniteQuery(eventQueries.events(search));
   const parentRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -38,8 +44,9 @@ export function EventList() {
   const columns = getColumns(measured ? containerWidth : 0);
 
   const virtualRows = useMemo(() => {
-    if (!data) return [];
-    const allEvents = data.flatMap((category) =>
+    const allEvents = data.pages
+      .flatMap((page) => page.months)
+      .flatMap((category) =>
       category.events.map((event) => ({ month: category.month, event })),
     );
     const filteredEvents = showSaved
@@ -73,6 +80,26 @@ export function EventList() {
 
   const virtualItems = rowVirtualizer.getVirtualItems();
 
+  const lastIndex = virtualItems.at(-1)?.index ?? -1;
+
+  useEffect(() => {
+    if (
+      lastIndex >= virtualRows.length - 1 &&
+      hasNextPage &&
+      !isFetchingNextPage &&
+      !isFetchNextPageError
+    ) {
+      fetchNextPage();
+    }
+  }, [
+    lastIndex,
+    virtualRows.length,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  ]);
+
   const activeMonth =
     virtualItems.length > 0
       ? (virtualRows[virtualItems[0].index]?.month ?? "")
@@ -99,7 +126,7 @@ export function EventList() {
         </div>
       </div>
 
-      {virtualRows.length === 0 ? (
+      {virtualRows.length === 0 && !hasNextPage ? (
         <EventEmpty />
       ) : (
         <div

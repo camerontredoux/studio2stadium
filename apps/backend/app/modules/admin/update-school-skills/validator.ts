@@ -10,7 +10,11 @@ export const schema = vine.create(
       .array(
         vine.object({
           skillId: vine.string(),
-          weight: vine.number().min(1).max(5).parse((v) => Math.round(v as number)),
+          weight: vine
+            .number()
+            .min(1)
+            .max(5)
+            .parse((v) => Math.round(v as number)),
         })
       )
       .minLength(1),

@@ -1,3 +1,4 @@
+import { forgetSchoolLists } from "#shared/cache/list-cache";
 import { schoolProfiles } from "#database/schema/schools";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
@@ -21,5 +22,6 @@ export class UpdateProgramService {
         .set(setData)
         .where(eq(schoolProfiles.id, profileId))
     );
+    await forgetSchoolLists();
   }
 }

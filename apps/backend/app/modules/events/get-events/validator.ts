@@ -10,6 +10,7 @@ export const validator = vine.create(
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
       .optional(),
+    page: vine.number().withoutDecimals().min(0).optional(),
   })
 );
 
