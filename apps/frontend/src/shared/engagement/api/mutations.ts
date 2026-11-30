@@ -35,7 +35,8 @@ export function useFollowSchool(school: FollowedSchool) {
 
   return $api.useMutation("post", "/schools/{id}/follow", {
     meta: {
-      invalidateQueries: [premiumRoadmapKey, feedKey],
+      invalidateQueries: [premiumRoadmapKey],
+      markStale: [feedKey],
     },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: metadataQueryKey });
@@ -125,7 +126,8 @@ export function useUnfollowSchool(school: FollowedSchool) {
 
   return $api.useMutation("delete", "/schools/{id}/follow", {
     meta: {
-      invalidateQueries: [premiumRoadmapKey, feedKey],
+      invalidateQueries: [premiumRoadmapKey],
+      markStale: [feedKey],
     },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: metadataQueryKey });
@@ -235,8 +237,8 @@ export function useFavoriteDancer(dancerId: string) {
         schoolFavoritesKey,
         schoolFollowingIdsKey,
         metadataQueryKey,
-        feedKey,
       ],
+      markStale: [feedKey],
     },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: metadataQueryKey });
@@ -298,8 +300,8 @@ export function useUnfavoriteDancer(dancerId: string) {
         schoolFavoritesKey,
         schoolFollowingIdsKey,
         metadataQueryKey,
-        feedKey,
       ],
+      markStale: [feedKey],
     },
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: metadataQueryKey });

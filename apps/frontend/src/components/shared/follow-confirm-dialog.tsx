@@ -32,6 +32,28 @@ export function FollowConfirmDialog({
   school: { id: string; name: string };
   onConfirm: () => void;
 }) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <FollowConfirmBody
+          school={school}
+          onContinue={() => {
+            onConfirm();
+            onOpenChange(false);
+          }}
+        />
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function FollowConfirmBody({
+  school,
+  onContinue,
+}: {
+  school: { id: string; name: string };
+  onContinue: () => void;
+}) {
   const session = useSession();
   const { roadmap } = usePremiumRoadmap();
   // Dancers without a roadmap get the ready variant: there is no cheap
@@ -40,16 +62,14 @@ export function FollowConfirmDialog({
   const ready = readiness !== "not_ready";
 
   useEffect(() => {
-    if (open) {
-      track("premium_favorite_disclosure_viewed", {
-        program_id: school.id,
-        readiness,
-        roadmap_version: roadmap?.version,
-      });
-    }
+    track("premium_favorite_disclosure_viewed", {
+      program_id: school.id,
+      readiness,
+      roadmap_version: roadmap?.version,
+    });
     // Send once per opening, with the readiness shown at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, []);
 
   const handleContinue = () => {
     track("premium_favorite_confirmed", {
@@ -57,51 +77,48 @@ export function FollowConfirmDialog({
       readiness,
       roadmap_version: roadmap?.version,
     });
-    onConfirm();
-    onOpenChange(false);
+    onContinue();
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Connect with this program</AlertDialogTitle>
-          <AlertDialogDescription>
-            Favoriting {school.name} will follow the school and send your S2S
-            profile directly to the coach.
-            {/* When not ready, the review prompt moves into the warning. */}
-            {ready && " Review your profile and video before continuing."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {!ready && (
-          <div className="px-6 pb-4">
-            <Alert variant="warning">
-              <TriangleAlertIcon />
-              <AlertTitle>Your profile or video isn't finished</AlertTitle>
-              <AlertDescription>
-                The coach will see your profile as it is now. Review your
-                profile and video before continuing.
-              </AlertDescription>
-            </Alert>
-          </div>
-        )}
-        <AlertDialogFooter>
-          <AlertDialogClose
-            render={<Button variant="ghost" className="sm:mr-auto" />}
-          >
-            Not Yet
-          </AlertDialogClose>
-          <Button
-            variant="outline"
-            render={
-              <Link to="/$username" params={{ username: session.username }} />
-            }
-          >
-            Review Profile
-          </Button>
-          <Button onClick={handleContinue}>Continue</Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <AlertDialogHeader>
+        <AlertDialogTitle>Connect with this program</AlertDialogTitle>
+        <AlertDialogDescription>
+          Favoriting {school.name} will follow the school and send your S2S
+          profile directly to the coach.
+          {/* When not ready, the review prompt moves into the warning. */}
+          {ready && " Review your profile and video before continuing."}
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+      {!ready && (
+        <div className="px-6 pb-4">
+          <Alert variant="warning">
+            <TriangleAlertIcon />
+            <AlertTitle>Your profile or video isn't finished</AlertTitle>
+            <AlertDescription>
+              The coach will see your profile as it is now. Review your
+              profile and video before continuing.
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
+      <AlertDialogFooter>
+        <AlertDialogClose
+          render={<Button variant="ghost" className="sm:mr-auto" />}
+        >
+          Not Yet
+        </AlertDialogClose>
+        <Button
+          variant="outline"
+          render={
+            <Link to="/$username" params={{ username: session.username }} />
+          }
+        >
+          Review Profile
+        </Button>
+        <Button onClick={handleContinue}>Continue</Button>
+      </AlertDialogFooter>
+    </>
   );
 }

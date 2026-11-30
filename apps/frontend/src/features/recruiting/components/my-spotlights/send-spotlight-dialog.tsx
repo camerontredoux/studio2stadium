@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -53,21 +53,11 @@ function formatPrice({
 
 type Program = { name: string; avatar: string | null };
 
-// Base UI's AvatarImage preloads its src with `new Image()`, which ignores
-// `loading="lazy"`, so a plain <img> sits over the initials instead.
 function ProgramAvatar({ name, avatar }: Program) {
   return (
-    <Avatar className="relative size-5 text-[0.5rem]">
+    <Avatar className="size-5 text-[0.5rem]">
+      <AvatarImage src={avatar ?? undefined} />
       <AvatarFallback>{name.slice(0, 2).toUpperCase()}</AvatarFallback>
-      {avatar && (
-        <img
-          src={avatar}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 size-full object-cover"
-        />
-      )}
     </Avatar>
   );
 }

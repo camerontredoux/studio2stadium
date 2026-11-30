@@ -80,6 +80,8 @@ export function VideoCard({ video }: VideoCardProps) {
               <img
                 src={`https://img.youtube.com/vi/${id}/hqdefault.jpg`}
                 alt={video.title}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
               <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-linear-to-b from-black/80 to-transparent" />

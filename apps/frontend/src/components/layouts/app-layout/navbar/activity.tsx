@@ -5,10 +5,27 @@ import { SchoolFollowingDialog } from "@/features/school/components/following-di
 import { useSession } from "@/lib/session";
 import { queries } from "@/shared/engagement/api/queries";
 import { useQuery } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
+
+const panelVisibleQuery = "(min-width: 80rem)";
+
+function subscribeToPanelVisible(onChange: () => void) {
+  const query = window.matchMedia(panelVisibleQuery);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
 
 export function Activity() {
   const session = useSession();
-  const { data } = useQuery(queries.activity());
+  const panelVisible = useSyncExternalStore(
+    subscribeToPanelVisible,
+    () => window.matchMedia(panelVisibleQuery).matches,
+    () => false,
+  );
+  const { data } = useQuery({
+    ...queries.activity(),
+    enabled: panelVisible,
+  });
 
   const followers = data?.followers ?? 0;
   const following = data?.following ?? 0;

@@ -8,7 +8,7 @@ export function ProfilePicture({
   fallback: string;
 }) {
   return (
-    <Avatar className="bg-background left-4 z-20 size-20 rounded-full border object-cover shadow-xs sm:absolute sm:top-28 sm:size-24">
+    <Avatar className="bg-background z-20 sm:left-4 size-20 rounded-full border object-cover shadow-xs sm:absolute sm:top-28 sm:size-24">
       <AvatarImage
         src={avatar || undefined}
         alt="Profile picture"
