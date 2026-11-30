@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import createFetchClient from "openapi-fetch";
 import { $api } from "../api/client";
 import { SessionNetworkError } from "./errors";
+import { rememberSession } from "./had-session";
 
 const client = createFetchClient<paths>({
   baseUrl: import.meta.env.VITE_API_URL,
@@ -23,6 +24,7 @@ export const sessionQueries = {
             return null;
           }
 
+          if (data) rememberSession();
           return data;
         } catch {
           throw new SessionNetworkError();
