@@ -1,12 +1,14 @@
 import { sportOptions } from "#shared/constants/sports";
 import { stateOptions } from "#shared/constants/states";
 import { styleOptions } from "#shared/constants/styles";
+import { TEAM_LEVELS } from "#shared/constants/team-levels";
 
 type DancerFilterParam =
   | "name"
   | "premium"
   | "gpaRange"
   | "gradYear"
+  | "teamLevels"
   | "location"
   | "sports"
   | "styles"
@@ -65,6 +67,13 @@ export const dancerFilters = (now = new Date()): Filter[] => [
     type: "select",
     paramKey: "gradYear",
     options: gradYearOptions(now),
+  },
+  {
+    label: "Team Level",
+    id: "team-levels",
+    type: "multi-select",
+    paramKey: "teamLevels",
+    options: TEAM_LEVELS.map((level) => ({ label: level, value: level })),
   },
   {
     label: "Location",

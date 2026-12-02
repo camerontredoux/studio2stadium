@@ -82,4 +82,47 @@ test.group("Explore dancers for coaches", (group) => {
     const all = await service.execute({} as Validator, false, school.userId);
     assert.equal(all.pagination.total, 4);
   });
+
+  test("teamLevels lists dancers holding any selected level and paginates within them", async ({
+    assert,
+  }) => {
+    const school = await createSchool();
+    const withLevels = async (teamLevels: string[]) => {
+      const dancer = await createDancer();
+      await db
+        .update(dancerProfiles)
+        .set({ teamLevels })
+        .where(eq(dancerProfiles.id, dancer.profileId));
+      return dancer;
+    };
+    const competitive = await withLevels(["Competitive"]);
+    const both = await withLevels(["Varsity", "All Star"]);
+    await withLevels(["Club"]);
+    await withLevels([]);
+
+    const service = new Service(new DatabaseService());
+    const filters = { teamLevels: ["Competitive", "All Star"] } as Validator;
+    const page0 = await service.execute(
+      { ...filters, limit: 1 },
+      false,
+      school.userId
+    );
+    const page1 = await service.execute(
+      { ...filters, limit: 1, page: 1 },
+      false,
+      school.userId
+    );
+
+    assert.equal(page0.pagination.total, 2);
+    assert.equal(page0.pagination.totalPages, 2);
+    assert.isTrue(page0.pagination.hasNextPage);
+    assert.isFalse(page1.pagination.hasNextPage);
+    assert.sameMembers(
+      [...page0.dancers, ...page1.dancers].map((d) => d.username),
+      [competitive.username, both.username]
+    );
+
+    const all = await service.execute({} as Validator, false, school.userId);
+    assert.equal(all.pagination.total, 4);
+  });
 });

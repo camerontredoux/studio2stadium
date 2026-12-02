@@ -1,6 +1,7 @@
 import { sportCodes } from "#shared/constants/sports";
 import { stateCodes } from "#shared/constants/states";
 import { styleCodes } from "#shared/constants/styles";
+import { TEAM_LEVELS } from "#shared/constants/team-levels";
 import vine from "@vinejs/vine";
 import { type Infer } from "@vinejs/vine/types";
 
@@ -77,6 +78,7 @@ export const validator = vine.create(
       .optional()
       .transform((value) => value as number | undefined),
     location: vine.enum(stateCodes).optional(),
+    teamLevels: vine.string().transform(csvEnum(TEAM_LEVELS)).optional(),
     sports: vine.string().transform(csvEnum(sportCodes)).optional(),
     styles: vine.string().transform(csvEnum(styleCodes)).optional(),
     page: vine.number().optional(),

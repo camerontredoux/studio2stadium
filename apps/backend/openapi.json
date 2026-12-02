@@ -8709,6 +8709,21 @@
             }
           },
           {
+            "name": "teamLevels",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
             "name": "gradYear",
             "in": "query",
             "required": false,
@@ -12901,6 +12916,7 @@
           "premium",
           "name",
           "location",
+          "teamLevels",
           "gradYear",
           "sports",
           "styles",
@@ -24369,8 +24385,6 @@
                 "items": {
                   "type": "string",
                   "enum": [
-                    "Other",
-                    "Drill Team",
                     "Recreational",
                     "Competitive",
                     "Freshman",
@@ -24378,9 +24392,11 @@
                     "Varsity",
                     "Club",
                     "All Star",
+                    "Drill Team",
                     "Pre-Professional",
                     "Semi-Professional",
-                    "Professional"
+                    "Professional",
+                    "Other"
                   ]
                 }
               },

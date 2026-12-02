@@ -18,3 +18,23 @@ test.group("Explore dancers validator: gradYear", () => {
     }
   });
 });
+
+test.group("Explore dancers validator: teamLevels", () => {
+  test("splits a comma-separated list of TEAM_LEVELS", async ({ assert }) => {
+    const payload = await validator.validate({
+      teamLevels: "Competitive,All Star",
+    });
+    assert.deepEqual(payload.teamLevels, ["Competitive", "All Star"]);
+  });
+
+  test("leaves the filter off when omitted", async ({ assert }) => {
+    const payload = await validator.validate({});
+    assert.isUndefined(payload.teamLevels);
+  });
+
+  test("rejects a value outside TEAM_LEVELS", async ({ assert }) => {
+    for (const teamLevels of ["Expert", "Club,Expert", "club"]) {
+      await assert.rejects(() => validator.validate({ teamLevels }));
+    }
+  });
+});

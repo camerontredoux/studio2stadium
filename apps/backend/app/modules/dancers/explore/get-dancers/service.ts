@@ -7,7 +7,16 @@ import { DatabaseService } from "#database/service";
 import { hasPaidAccess } from "#shared/plans";
 import { imageUrl } from "#utils/image-url";
 import { inject } from "@adonisjs/core";
-import { and, asc, eq, exists, gte, lte, sql } from "drizzle-orm";
+import {
+  and,
+  arrayOverlaps,
+  asc,
+  eq,
+  exists,
+  gte,
+  lte,
+  sql,
+} from "drizzle-orm";
 import { Validator } from "./validator.ts";
 
 @inject()
@@ -128,6 +137,14 @@ export class Service {
 
     if (filters.gradYear !== undefined) {
       conditions.push(eq(dancerProfiles.gradYear, filters.gradYear));
+    }
+
+    // Any overlap matches. A dancer with no team level has an empty array,
+    // which overlaps nothing, so they drop out only while this filter is on.
+    if (filters.teamLevels?.length) {
+      conditions.push(
+        arrayOverlaps(dancerProfiles.teamLevels, filters.teamLevels)
+      );
     }
 
     if (filters.sports?.length) {

@@ -8114,6 +8114,7 @@ export interface paths {
                 query?: {
                     name?: string | null;
                     location?: ("ID" | "OR" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "FL" | "GA" | "HI" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY") | null;
+                    teamLevels?: string | null;
                     gradYear?: Record<string, never>;
                     sports?: string | null;
                     styles?: string | null;
@@ -12963,7 +12964,7 @@ export interface components {
         /** @enum {string} */
         SubscriptionPlan: "monthly" | "season_pass" | "annual";
         /** @enum {string} */
-        DancerFilterParam: "premium" | "name" | "location" | "gradYear" | "sports" | "styles" | "following" | "gpaRange";
+        DancerFilterParam: "premium" | "name" | "location" | "teamLevels" | "gradYear" | "sports" | "styles" | "following" | "gpaRange";
         MatchTier: ("partial" | "excellent" | "good" | "unqualified") | null;
         /** @enum {string} */
         EventFilterParam: "location" | "date" | "schoolName";
@@ -15017,7 +15018,7 @@ export interface components {
             instagram?: string | null;
             tiktok?: string | null;
             youtube?: string | null;
-            teamLevels?: ("Other" | "Drill Team" | "Recreational" | "Competitive" | "Freshman" | "Junior Varsity" | "Varsity" | "Club" | "All Star" | "Pre-Professional" | "Semi-Professional" | "Professional")[] | null;
+            teamLevels?: ("Recreational" | "Competitive" | "Freshman" | "Junior Varsity" | "Varsity" | "Club" | "All Star" | "Drill Team" | "Pre-Professional" | "Semi-Professional" | "Professional" | "Other")[] | null;
             highSchool?: string | null;
             studio?: string | null;
             gpa?: (string | number) | null;
