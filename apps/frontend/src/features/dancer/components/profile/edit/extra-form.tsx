@@ -47,9 +47,12 @@ export function ExtraForm({ username, onSubmit }: ExtraFormProps) {
   });
 
   // Team levels are only sent when the dancer changed them, so a level saved
-  // before the current list never blocks saving the other fields.
+  // before the current list never blocks saving the other fields. This
+  // compares with the saved levels rather than formState.dirtyFields: that
+  // snapshot only refreshes when the render subscribes to it, so here it
+  // stayed empty and Save silently dropped the change.
   const handleSubmit = ({ teamLevels, ...rest }: ExtraFormValues) => {
-    if (!teamLevels || !form.formState.dirtyFields.teamLevels) {
+    if (!teamLevels || sameLevels(teamLevels, data.teamLevels)) {
       onSubmit(rest);
       return;
     }
@@ -187,4 +190,8 @@ export function ExtraForm({ username, onSubmit }: ExtraFormProps) {
       </form>
     </FormProvider>
   );
+}
+
+function sameLevels(a: string[], b: string[]) {
+  return a.length === b.length && a.every((level) => b.includes(level));
 }
