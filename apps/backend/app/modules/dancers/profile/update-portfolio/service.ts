@@ -9,10 +9,16 @@ export class Service {
   constructor(private db: DatabaseService) {}
 
   async execute(profileId: string, data: Validator) {
+    const { teamLevels, ...rest } = data;
+
     await this.db.use((db) =>
       db
         .update(dancerProfiles)
-        .set(data)
+        .set({
+          ...rest,
+          // The column is NOT NULL, so a cleared selection is stored as [].
+          ...(teamLevels !== undefined && { teamLevels: teamLevels ?? [] }),
+        })
         .where(eq(dancerProfiles.id, profileId))
     );
   }

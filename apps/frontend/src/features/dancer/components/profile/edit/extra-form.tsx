@@ -8,14 +8,12 @@ import {
   NumberFieldIncrement,
   NumberFieldInput,
 } from "@/components/ui/number-field";
+import { cn } from "@/components/utils/cn";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { TEAM_LEVELS } from "@/utils/constants/team-levels";
+  isTeamLevel,
+  TEAM_LEVELS,
+  type TeamLevel,
+} from "@/utils/constants/team-levels";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Controller, FormProvider, useForm } from "react-hook-form";
@@ -24,12 +22,11 @@ import { dancerQueries } from "../../../api/queries";
 import { schemas } from "../../../api/schemas";
 import { SportsList } from "../sports-list";
 
-export type ExtraFormData = z.infer<typeof schemas.updateExtra>;
+type ExtraFormValues = z.infer<typeof schemas.updateExtra>;
 
-const TEAM_LEVEL_OPTIONS = TEAM_LEVELS.map((level) => ({
-  value: level,
-  label: level,
-}));
+export type ExtraFormData = Omit<ExtraFormValues, "teamLevels"> & {
+  teamLevels?: TeamLevel[];
+};
 
 interface ExtraFormProps {
   username: string;
@@ -45,16 +42,41 @@ export function ExtraForm({ username, onSubmit }: ExtraFormProps) {
       trainingHours: data.trainingHours ?? undefined,
       highSchool: data.highSchool ?? "",
       studio: data.studio ?? "",
-      teamLevel: data.teamLevel ?? "",
+      teamLevels: data.teamLevels,
     },
   });
+
+  // Team levels are only sent when the dancer changed them, so a level saved
+  // before the current list never blocks saving the other fields.
+  const handleSubmit = ({ teamLevels, ...rest }: ExtraFormValues) => {
+    if (!teamLevels || !form.formState.dirtyFields.teamLevels) {
+      onSubmit(rest);
+      return;
+    }
+
+    const retired = teamLevels.filter((level) => !isTeamLevel(level));
+    if (retired.length > 0) {
+      form.setError("teamLevels", {
+        message: `Deselect ${retired.join(", ")} to save; it is no longer an option.`,
+      });
+      return;
+    }
+
+    onSubmit({ ...rest, teamLevels: teamLevels.filter(isTeamLevel) });
+  };
+
+  // Legacy values outside TEAM_LEVELS stay visible so they can be deselected.
+  const teamLevelOptions = [
+    ...TEAM_LEVELS,
+    ...data.teamLevels.filter((level) => !isTeamLevel(level)),
+  ];
 
   return (
     <FormProvider {...form}>
       <form
         id="edit-extra-form"
         className="flex w-full flex-col gap-3"
-        onSubmit={(e) => form.handleSubmit(onSubmit)(e)}
+        onSubmit={(e) => form.handleSubmit(handleSubmit)(e)}
       >
         <div className="flex items-center gap-2">
           <Controller
@@ -119,29 +141,48 @@ export function ExtraForm({ username, onSubmit }: ExtraFormProps) {
         />
         <Controller
           control={form.control}
-          name="teamLevel"
-          render={({ field: { value, onChange }, fieldState }) => (
-            <Field name="teamLevel" invalid={fieldState.invalid}>
-              <FieldLabel>Team Level</FieldLabel>
-              <Select
-                value={value || undefined}
-                onValueChange={onChange}
-                items={TEAM_LEVEL_OPTIONS}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {TEAM_LEVEL_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError error={fieldState.error} />
-            </Field>
-          )}
+          name="teamLevels"
+          render={({ field: { value, onChange }, fieldState }) => {
+            const selected = new Set(value ?? []);
+            const toggle = (level: string) =>
+              onChange(
+                selected.has(level)
+                  ? (value ?? []).filter((v) => v !== level)
+                  : [...(value ?? []), level],
+              );
+
+            return (
+              <Field name="teamLevels" invalid={fieldState.invalid}>
+                <FieldLabel>Team Levels</FieldLabel>
+                <div
+                  role="group"
+                  aria-label="Team levels"
+                  className="flex flex-wrap gap-2"
+                >
+                  {teamLevelOptions.map((level) => {
+                    const isSelected = selected.has(level);
+                    return (
+                      <Button
+                        key={level}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-pressed={isSelected}
+                        onClick={() => toggle(level)}
+                        className={cn(
+                          "rounded-full before:rounded-full",
+                          isSelected ? "border-brand bg-brand! text-white" : "",
+                        )}
+                      >
+                        {level}
+                      </Button>
+                    );
+                  })}
+                </div>
+                <FieldError error={fieldState.error} />
+              </Field>
+            );
+          }}
         />
       </form>
     </FormProvider>

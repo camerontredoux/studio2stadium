@@ -24362,10 +24362,27 @@
               }
             ]
           },
-          "teamLevel": {
+          "teamLevels": {
             "oneOf": [
               {
-                "type": "string"
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Other",
+                    "Drill Team",
+                    "Recreational",
+                    "Competitive",
+                    "Freshman",
+                    "Junior Varsity",
+                    "Varsity",
+                    "Club",
+                    "All Star",
+                    "Pre-Professional",
+                    "Semi-Professional",
+                    "Professional"
+                  ]
+                }
               },
               {
                 "type": "null"
@@ -25029,15 +25046,11 @@
               }
             ]
           },
-          "teamLevel": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "teamLevels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "highSchool": {
             "oneOf": [
@@ -25578,7 +25591,7 @@
           "instagram",
           "tiktok",
           "youtube",
-          "teamLevel",
+          "teamLevels",
           "highSchool",
           "studio",
           "gpa",

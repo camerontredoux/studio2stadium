@@ -28,7 +28,7 @@ export function ExtraInfo({ dancer }: ExtraInfoProps) {
     !dancer.trainingHours &&
     !dancer.highSchool &&
     !dancer.studio &&
-    !dancer.teamLevel &&
+    dancer.teamLevels.length === 0 &&
     (!dancer.sports || dancer.sports.length === 0);
 
   return (
@@ -73,33 +73,21 @@ export function ExtraInfo({ dancer }: ExtraInfoProps) {
               value={dancer.studio}
             />
           ) : null}
-          {dancer.teamLevel ? (
-            <ExtraInfoItem
+          {dancer.teamLevels.length > 0 ? (
+            <ExtraInfoBadges
               icon={<TrophyIcon className="size-4 shrink-0" />}
-              label="Team Level"
-              value={dancer.teamLevel}
+              label={
+                dancer.teamLevels.length > 1 ? "Team Levels" : "Team Level"
+              }
+              values={dancer.teamLevels}
             />
           ) : null}
           {dancer.sports && dancer.sports.length > 0 ? (
-            <div className="hover:bg-accent/50 flex flex-col gap-2 px-4 py-2">
-              <div className="flex items-center gap-2">
-                <span className="text-brand">
-                  <MedalIcon className="size-4 shrink-0" />
-                </span>
-                <span className="text-sm">Sports</span>
-              </div>
-              <div className="ml-6 flex flex-wrap gap-1.5">
-                {dancer.sports.map((sport) => (
-                  <Badge
-                    key={sport.slug}
-                    variant="brand"
-                    className="rounded-full"
-                  >
-                    {sport.name}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+            <ExtraInfoBadges
+              icon={<MedalIcon className="size-4 shrink-0" />}
+              label="Sports"
+              values={dancer.sports.map((sport) => sport.name)}
+            />
           ) : null}
         </div>
       </FramePanel>
@@ -123,6 +111,32 @@ function ExtraInfoItem({
         <span className="text-sm">{label}</span>
       </div>
       <span className="text-muted-foreground ml-6 text-sm">{value}</span>
+    </div>
+  );
+}
+
+function ExtraInfoBadges({
+  icon,
+  label,
+  values,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  values: string[];
+}) {
+  return (
+    <div className="hover:bg-accent/50 flex flex-col gap-2 px-4 py-2">
+      <div className="flex items-center gap-2">
+        <span className="text-brand">{icon}</span>
+        <span className="text-sm">{label}</span>
+      </div>
+      <div className="ml-6 flex flex-wrap gap-1.5">
+        {values.map((value) => (
+          <Badge key={value} variant="brand" className="rounded-full">
+            {value}
+          </Badge>
+        ))}
+      </div>
     </div>
   );
 }

@@ -24,7 +24,13 @@ export const dancerProfiles = pg.pgTable(
     instagram: pg.text(),
     tiktok: pg.text(),
     youtube: pg.text(),
-    teamLevel: pg.text(),
+    // Values come from TEAM_LEVELS in #shared/constants/team-levels. A dancer
+    // can hold several, e.g. a studio Competitive team and an All Star team.
+    teamLevels: pg
+      .text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     highSchool: pg.text(),
     studio: pg.text(),
     gpa: pg.doublePrecision(),

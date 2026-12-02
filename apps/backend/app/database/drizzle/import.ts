@@ -186,7 +186,7 @@ async function importDancerProfiles() {
     instagram: p.instagram,
     tiktok: p.tiktok,
     youtube: p.youtube,
-    teamLevel: p.teamLevel,
+    teamLevels: p.teamLevel?.trim() ? [p.teamLevel] : [],
     highSchool: p.highSchool,
     studio: p.studio,
     gpa: p.gpa,

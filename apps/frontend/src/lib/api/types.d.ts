@@ -15017,7 +15017,7 @@ export interface components {
             instagram?: string | null;
             tiktok?: string | null;
             youtube?: string | null;
-            teamLevel?: string | null;
+            teamLevels?: ("Other" | "Drill Team" | "Recreational" | "Competitive" | "Freshman" | "Junior Varsity" | "Varsity" | "Club" | "All Star" | "Pre-Professional" | "Semi-Professional" | "Professional")[] | null;
             highSchool?: string | null;
             studio?: string | null;
             gpa?: (string | number) | null;
@@ -15146,7 +15146,7 @@ export interface components {
             instagram: string | null;
             tiktok: string | null;
             youtube: string | null;
-            teamLevel: string | null;
+            teamLevels: string[];
             highSchool: string | null;
             studio: string | null;
             gpa: number | null;

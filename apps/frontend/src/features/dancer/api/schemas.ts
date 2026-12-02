@@ -31,7 +31,9 @@ export const schemas = {
     trainingHours: z.coerce.number().optional(),
     highSchool: z.string().optional(),
     studio: z.string().optional(),
-    teamLevel: z.string().optional(),
+    // Strings rather than the enum so a level saved before the current list
+    // still loads into the form. ExtraForm rejects those on save.
+    teamLevels: z.array(z.string()).optional(),
   }),
   createAchievement: z.object({
     title: z.string().min(1, "Title is required").max(128),

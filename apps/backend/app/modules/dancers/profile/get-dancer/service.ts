@@ -170,7 +170,7 @@ export class Service {
               biographyFormat: true,
               birthday: true,
               location: true,
-              teamLevel: true,
+              teamLevels: true,
               highSchool: true,
               studio: true,
               gpa: true,
