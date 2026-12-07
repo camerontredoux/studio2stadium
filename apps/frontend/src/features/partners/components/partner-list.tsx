@@ -14,6 +14,16 @@ import ceventLogo from "@/assets/partner-logos/c-event.png";
 
 const partners: Partner[] = [
   {
+    id: "rebel-athletic",
+    name: "Rebel Athletic",
+    description:
+      "Premier dance apparel brand known for couture-level custom uniforms, innovative designs, and high-performance fabrics for studio, collegiate, and competitive dance teams.",
+    longDescription:
+      "Rebel Athletic is a premier dance apparel brand known for its couture-level custom uniforms, innovative designs, and high-performance fabrics. Serving studio, collegiate, and competitive dance teams nationwide, Rebel combines fashion-forward creativity with athlete-focused functionality to deliver elevated performance wear and a standout customer experience.",
+    website: "https://rebelathleticdance.com/",
+    logo: "https://studio2stadium.com/img/logos/rebel.PNG",
+  },
+  {
     id: "prodigy-dance",
     name: "Prodigy Dance Convention",
     description:
