@@ -105,6 +105,12 @@ export {
   type DigestDancer,
 } from "./templates/ProspectSubmissionsDigestEmail.js";
 
+export {
+  MonthlyRecapEmail,
+  type MonthlyRecapEmailProps,
+  type RecapDancer,
+} from "./templates/MonthlyRecapEmail.js";
+
 // Render utilities
 export { renderEmail, renderEmailText } from "./render.js";
 

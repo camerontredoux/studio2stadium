@@ -28,6 +28,15 @@ const responsiveEmailCss = `
     .email-hero-row-mobile {
       padding-top: 0 !important;
     }
+    /* Unlike .email-hero-mobile, this keeps the hero photo on mobile — it only
+       relaxes the fixed height so the full-width text and the image both show. */
+    .email-recap-hero-mobile {
+      background-position: center !important;
+      height: auto !important;
+      min-height: 200px !important;
+      padding-top: 28px !important;
+      padding-bottom: 28px !important;
+    }
     a.email-hero-cta-mobile {
       background-color: #c5a880 !important;
       color: #ffffff !important;
