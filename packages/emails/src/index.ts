@@ -130,6 +130,12 @@ export {
   type ApplicationSubmittedEmailProps,
 } from "./templates/ApplicationSubmittedEmail.js";
 
+export {
+  MonthlyRecapEmail,
+  type MonthlyRecapEmailProps,
+  type RecapDancer,
+} from "./templates/MonthlyRecapEmail.js";
+
 // Render utilities
 export { renderEmail, renderEmailText } from "./render.js";
 

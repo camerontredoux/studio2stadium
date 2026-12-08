@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 export const PROSPECT_REMINDER_JOB = "prospect-reminder";
 export const PROSPECT_DIGEST_JOB = "prospect-digest";
+export const MONTHLY_RECAP_JOB = "monthly-recap";
 
 const CRON_TZ = "America/Denver";
 

@@ -1,6 +1,7 @@
 import { CronJob } from "cron";
 import {
   cronRunKey,
+  MONTHLY_RECAP_JOB,
   PROSPECT_DIGEST_JOB,
   PROSPECT_REMINDER_JOB,
   withCronClaim,
@@ -10,6 +11,7 @@ import CacheSkillsService from "../services/cache-skills.ts";
 import ExpireSubscriptionsService from "../services/expire-subscriptions.ts";
 import PublishOutboxService from "../services/publish-outbox.ts";
 import ReapStuckVideoUploadsService from "../services/reap-stuck-video-uploads.ts";
+import SendMonthlyRecapService from "../services/send-monthly-recap.ts";
 import SendProspectDigestService from "../services/send-prospect-digest.ts";
 import SendProspectRemindersService from "../services/send-prospect-reminders.ts";
 import SendWeekPassEmailsService from "../services/send-week-pass-emails.ts";
@@ -68,6 +70,7 @@ const PROSPECT_TIMEZONE = "America/Denver";
 
 const sendProspectRemindersService = new SendProspectRemindersService();
 const sendProspectDigestService = new SendProspectDigestService();
+const sendMonthlyRecapService = new SendMonthlyRecapService();
 
 /**
  * Prospect status reminder — 1st of the month at midnight Denver, every month
@@ -154,6 +157,37 @@ CronJob.from({
       await sendWeekPassEmailsService.run();
     } catch (error) {
       console.error("[WeekPassEmails]: job failed:", error);
+    }
+  },
+});
+
+/**
+ * Monthly recruiting recap — 1st of every month at midnight Denver. A January 1
+ * run recaps the month that just ended (December), so the first send lands
+ * January 1, 2027.
+ */
+CronJob.from({
+  cronTime: "0 0 1 * *",
+  timeZone: PROSPECT_TIMEZONE,
+  waitForCompletion: true,
+  start: true,
+  onTick: async () => {
+    try {
+      const ran = await withCronClaim(
+        MONTHLY_RECAP_JOB,
+        cronRunKey(new Date()),
+        () => sendMonthlyRecapService.run()
+      );
+      if (ran === null) {
+        const host = process.env.FLY_MACHINE_ID
+          ? ` (this machine: ${process.env.FLY_MACHINE_ID})`
+          : "";
+        console.log(
+          `[MonthlyRecap]: tick already claimed by another machine; skipping${host}`
+        );
+      }
+    } catch (error) {
+      console.error("[MonthlyRecap]: job failed:", error);
     }
   },
 });
