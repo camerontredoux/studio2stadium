@@ -144,6 +144,10 @@ export class Service {
       };
     }
 
+    if (filters.types?.length) {
+      eventWhere.type = { in: filters.types };
+    }
+
     const organizerWhere: OrganizerWhere = {};
 
     if (filters.location) {

@@ -102,3 +102,58 @@ test.group("Events / edit and delete", (group) => {
     assert.deepEqual(await findEvent(event.id), event);
   });
 });
+
+test.group("Events / list filtered by type", (group) => {
+  group.each.setup(async () => {
+    await db.execute(sql`truncate table ${users} cascade`);
+    await cache.clear();
+  });
+
+  async function seed(client: ApiClient) {
+    const school = await createSchool();
+    const types = ["audition", "clinic", "intensive", "convention"] as const;
+    await db.insert(danceEvents).values(
+      types.map((type, i) => ({
+        schoolId: school.id,
+        title: `${type} event`,
+        description: "Details",
+        location: "CA",
+        type,
+        startDatetime: new Date(Date.now() + (i + 1) * 24 * 60 * 60 * 1000),
+        endDatetime: new Date(Date.now() + (i + 1) * 24 * 60 * 60 * 1000 + 1),
+      }))
+    );
+    const dancer = await createDancer();
+    return login(client, dancer.email);
+  }
+
+  const typesOf = (body: { months: { events: { type: string }[] }[] }) =>
+    body.months.flatMap((month) => month.events.map((event) => event.type));
+
+  test("matches a comma list and repeated keys alike", async ({
+    client,
+    assert,
+  }) => {
+    const token = await seed(client);
+
+    for (const query of [
+      "types=clinic,convention",
+      "types=clinic&types=convention",
+    ]) {
+      const response = await client
+        .get(`/events?${query}`)
+        .header("Authorization", `Bearer ${token}`);
+      response.assertStatus(200);
+      assert.deepEqual(typesOf(response.body()), ["clinic", "convention"]);
+    }
+  });
+
+  test("rejects an unknown event type", async ({ client }) => {
+    const token = await seed(client);
+
+    const response = await client
+      .get("/events?types=party")
+      .header("Authorization", `Bearer ${token}`);
+    response.assertStatus(422);
+  });
+});

@@ -45,17 +45,27 @@ export function GlobalEventCardSkeleton() {
 
 export function GlobalEventListSkeleton() {
   return (
-    <div className="flex flex-col gap-2">
-      {[3, 6].map((count, groupIdx) => (
-        <div
-          key={groupIdx}
-          className="grid grid-cols-1 grid-rows-[auto] items-start gap-2 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {Array.from({ length: count }).map((_, i) => (
-            <GlobalEventCardSkeleton key={i} />
-          ))}
+    <div>
+      <div className="top-header-2 sticky z-10 pb-3">
+        <div className="flex items-center justify-end">
+          <div className="bg-background rounded-lg">
+            <Skeleton className="h-8 w-22 rounded-md" />
+          </div>
         </div>
-      ))}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {[3, 6].map((count, groupIdx) => (
+          <div
+            key={groupIdx}
+            className="grid grid-cols-1 grid-rows-[auto] items-start gap-2 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {Array.from({ length: count }).map((_, i) => (
+              <GlobalEventCardSkeleton key={i} />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

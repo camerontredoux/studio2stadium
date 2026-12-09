@@ -10150,6 +10150,15 @@
       "get": {
         "parameters": [
           {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "object",
+              "properties": {}
+            }
+          },
+          {
             "name": "date",
             "in": "query",
             "required": false,
@@ -12944,6 +12953,7 @@
         "type": "string",
         "enum": [
           "location",
+          "types",
           "date",
           "schoolName"
         ]

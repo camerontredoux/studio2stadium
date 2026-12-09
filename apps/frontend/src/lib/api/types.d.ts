@@ -9878,6 +9878,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    types?: Record<string, never>;
                     date?: string | null;
                     location?: ("ID" | "OR" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "FL" | "GA" | "HI" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY") | null;
                     schoolName?: string | null;
@@ -12967,7 +12968,7 @@ export interface components {
         DancerFilterParam: "premium" | "name" | "location" | "teamLevels" | "gradYear" | "sports" | "styles" | "following" | "gpaRange";
         MatchTier: ("partial" | "excellent" | "good" | "unqualified") | null;
         /** @enum {string} */
-        EventFilterParam: "location" | "date" | "schoolName";
+        EventFilterParam: "location" | "types" | "date" | "schoolName";
         /** @enum {string} */
         SchoolFilterParam: "name" | "location" | "sports" | "styles" | "following" | "gpaRange" | "commonRecruiting" | "teamSelection" | "competitiveCircuit" | "division" | "upcomingEvents";
         AdminApplicationsResponse: {

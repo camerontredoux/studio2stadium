@@ -1,10 +1,14 @@
 import type { ApiSchemas } from "@/lib/api/client";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { useElementScrollRestoration, useSearch } from "@tanstack/react-router";
+import {
+  useElementScrollRestoration,
+  useNavigate,
+  useSearch,
+} from "@tanstack/react-router";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { CalendarIcon } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
-import { useResizeObserver, useToggle } from "usehooks-ts";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useResizeObserver } from "usehooks-ts";
 import { eventQueries } from "../../api/queries";
 import { EventsFilterSheet } from "../filters/filter-sheet";
 import { EventCard } from "./event-card";
@@ -23,6 +27,10 @@ function getColumns(width: number) {
 
 export function EventList() {
   const search = useSearch({ from: "/_app/(routes)/events/" });
+  const navigate = useNavigate({ from: "/events/" });
+  const filtering = Object.values(search).some((value) =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value),
+  );
 
   const {
     data,
@@ -34,7 +42,7 @@ export function EventList() {
   const parentRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const [showSaved, toggleShowSaved] = useToggle(false);
+  const [showSaved, setShowSaved] = useState(false);
 
   const { width: containerWidth = 0 } = useResizeObserver({
     ref: parentRef as React.RefObject<HTMLDivElement>,
@@ -47,8 +55,8 @@ export function EventList() {
     const allEvents = data.pages
       .flatMap((page) => page.months)
       .flatMap((category) =>
-      category.events.map((event) => ({ month: category.month, event })),
-    );
+        category.events.map((event) => ({ month: category.month, event })),
+      );
     const filteredEvents = showSaved
       ? allEvents.filter((event) => event.event.saved)
       : allEvents;
@@ -118,7 +126,7 @@ export function EventList() {
             </div>
           ) : null}
           <div className="ml-auto flex items-center gap-2">
-            <SavedToggle onChange={toggleShowSaved} />
+            <SavedToggle checked={showSaved} onChange={setShowSaved} />
             <div className="bg-background rounded-lg">
               <EventsFilterSheet />
             </div>
@@ -127,7 +135,16 @@ export function EventList() {
       </div>
 
       {virtualRows.length === 0 && !hasNextPage ? (
-        <EventEmpty />
+        <EventEmpty
+          onReset={
+            filtering || showSaved
+              ? () => {
+                  setShowSaved(false);
+                  navigate({ to: "/events" });
+                }
+              : undefined
+          }
+        />
       ) : (
         <div
           ref={listRef}

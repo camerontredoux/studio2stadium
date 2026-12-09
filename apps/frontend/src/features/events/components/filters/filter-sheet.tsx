@@ -23,12 +23,35 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { Settings2Icon } from "lucide-react";
 import { Filters } from "./filters";
+import type { EventFilterParam } from "./types";
 
-export function EventsFilterSheet() {
+/**
+ * The Filters button and sheet. With `params`, the sheet shows only those
+ * filters and Clear Filters resets only them, leaving the rest of the URL
+ * alone.
+ */
+export function EventsFilterSheet({
+  params,
+  description = "Filter events by school, type, location, and date",
+}: {
+  params?: EventFilterParam[];
+  description?: string;
+}) {
   const navigate = useNavigate({ from: "/events/" });
 
   const clearFilters = () => {
-    navigate({ to: "/events" });
+    if (!params) {
+      navigate({ to: "/events" });
+      return;
+    }
+
+    navigate({
+      search: (prev) => {
+        const next = { ...prev };
+        for (const param of params) delete next[param];
+        return next;
+      },
+    });
   };
 
   return (
@@ -39,12 +62,10 @@ export function EventsFilterSheet() {
       <SheetPopup variant="inset">
         <SheetHeader>
           <SheetTitle>Filters</SheetTitle>
-          <SheetDescription>
-            Filter events by location, type, and more
-          </SheetDescription>
+          <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
         <SheetContent>
-          <Filters />
+          <Filters params={params} />
         </SheetContent>
         <SheetFooter>
           <SheetClose render={<Button variant="ghost" />}>Finish</SheetClose>

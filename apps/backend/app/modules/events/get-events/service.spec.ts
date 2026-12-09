@@ -53,3 +53,47 @@ test.group("GetEvents Service", (group) => {
     );
   });
 });
+
+test.group("GetEvents Service: types filter", (group) => {
+  group.each.setup(async () => {
+    await db.delete(danceEvents).execute();
+    await db.delete(users).execute();
+  });
+
+  test("returns only events of the selected types", async ({ assert }) => {
+    const school = await createSchool();
+    const start = Date.now() + 24 * 60 * 60 * 1000;
+    const types = ["audition", "clinic", "intensive", "convention"] as const;
+
+    await db.insert(danceEvents).values(
+      types.map((type, i) => {
+        const startDatetime = new Date(start + i * 24 * 60 * 60 * 1000);
+        return {
+          schoolId: school.id,
+          title: `${type} event`,
+          description: "Details",
+          location: "CA",
+          type,
+          startDatetime,
+          endDatetime: new Date(startDatetime.getTime() + 60 * 60 * 1000),
+        };
+      })
+    );
+
+    const service = new Service(new DatabaseService());
+    const result = await service.execute(school.userId, {
+      types: ["clinic", "convention"],
+    });
+    const returned = result.months.flatMap((month) =>
+      month.events.map((event) => event.type)
+    );
+
+    assert.deepEqual(returned, ["clinic", "convention"]);
+
+    const all = await service.execute(school.userId, {});
+    assert.lengthOf(
+      all.months.flatMap((month) => month.events),
+      types.length
+    );
+  });
+});
