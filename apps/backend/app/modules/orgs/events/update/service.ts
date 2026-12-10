@@ -1,3 +1,4 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { DatabaseService } from "#database/service";
 import { eventTierPurchases } from "#database/schema/event-tier-purchases";
 import { orgEvents } from "#database/schema/org-events";
@@ -57,7 +58,7 @@ export class UpdateEventService {
       mode: "update",
     });
 
-    return this.db.withAudit(auditCtx, async (tx, audit) => {
+    const event = await this.db.withAudit(auditCtx, async (tx, audit) => {
       // Read before state for diff. Lock the row so concurrent edits see a
       // consistent "from" value in the tier-change audit entry.
       const [before] = await tx
@@ -198,5 +199,7 @@ export class UpdateEventService {
 
       return ev ?? null;
     });
+    await forgetPublicOrgs();
+    return event;
   }
 }

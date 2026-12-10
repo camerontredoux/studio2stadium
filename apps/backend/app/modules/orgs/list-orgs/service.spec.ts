@@ -1,12 +1,48 @@
 import { test } from "@japa/runner";
 import { db } from "#database/connection";
 import { organizations } from "#database/schema/organizations";
+import { orgEvents } from "#database/schema/org-events";
 import { seedOrganizations } from "#commands/backfill-organizations";
 import { Service as UpdateOrgService } from "#modules/admin/update-org/service";
 import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { DatabaseService } from "#database/service";
 import { imageUrl } from "#utils/image-url";
+import { todayInZone } from "#utils/event-time";
+import { DeleteEventService } from "#modules/orgs/events/delete/service";
 import { eq } from "drizzle-orm";
+import { DateTime } from "luxon";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function dateFromToday(days: number): string {
+  return DateTime.utc().plus({ days }).toISODate()!;
+}
+
+async function addEvent(
+  slug: string,
+  endDate: string,
+  timezone: string | null = null
+) {
+  const org = await db.query.organizations.findFirst({ where: { slug } });
+  const [event] = await db
+    .insert(orgEvents)
+    .values({
+      orgId: org!.id,
+      name: `${slug} event ending ${endDate}`,
+      startDate: endDate,
+      endDate,
+      timezone,
+    })
+    .returning({ id: orgEvents.id });
+  return { orgId: org!.id, eventId: event!.id };
+}
+
+async function listedSlugs(client: {
+  get: (url: string) => Promise<{ body: () => unknown }>;
+}) {
+  const response = await client.get("/orgs");
+  return (response.body() as { slug: string }[]).map((o) => o.slug);
+}
 
 test.group("GET /orgs", (group) => {
   group.each.setup(async () => {
@@ -94,5 +130,53 @@ test.group("GET /orgs", (group) => {
   test("is publicly accessible with no auth header", async ({ client }) => {
     const response = await client.get("/orgs");
     response.assertStatus(200);
+  });
+
+  test("hides an Org once its last event has ended and keeps one whose event is still to come", async ({
+    client,
+    assert,
+  }) => {
+    await addEvent("summit", dateFromToday(-30));
+    await addEvent("summit", dateFromToday(-2));
+    await addEvent("core", dateFromToday(-30));
+    await addEvent("core", dateFromToday(30));
+
+    const slugs = await listedSlugs(client);
+    assert.notInclude(slugs, "summit");
+    assert.include(slugs, "core");
+  });
+
+  test("keeps an Org with no events", async ({ client, assert }) => {
+    const slugs = await listedSlugs(client);
+    assert.include(slugs, "summit");
+  });
+
+  test("keeps an Org through the last day of its event in the event's zone", async ({
+    client,
+    assert,
+  }) => {
+    const zone = "Pacific/Kiritimati";
+    const lastDayThere = todayInZone(zone);
+    const lastDayInUtc = todayInZone("UTC");
+    await addEvent("summit", lastDayThere, zone);
+    await addEvent("core", lastDayInUtc);
+    await addEvent("prodigy", todayInZone(zone, Date.now() - DAY_MS), zone);
+
+    const slugs = await listedSlugs(client);
+    assert.include(slugs, "summit");
+    assert.include(slugs, "core");
+    assert.notInclude(slugs, "prodigy");
+  });
+
+  test("lists an Org again as soon as its ended event is deleted", async ({
+    client,
+    assert,
+  }) => {
+    const { orgId, eventId } = await addEvent("summit", dateFromToday(-2));
+    assert.notInclude(await listedSlugs(client), "summit");
+
+    await new DeleteEventService(new DatabaseService()).execute(orgId, eventId);
+
+    assert.include(await listedSlugs(client), "summit");
   });
 });
