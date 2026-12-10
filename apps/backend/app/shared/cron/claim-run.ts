@@ -20,14 +20,15 @@ const CRON_TZ = "America/Denver";
  * fire at 00:00 and 09:00.
  */
 export function cronRunKey(now: Date, zone: string = CRON_TZ): string {
+  return nearestMidnight(now, zone).toISODate()!;
+}
+
+export function nearestMidnight(now: Date, zone: string = CRON_TZ): DateTime {
   const local = DateTime.fromJSDate(now, { zone });
 
-  const nearestMidnight =
-    local.hour < 12
-      ? local.startOf("day")
-      : local.startOf("day").plus({ days: 1 });
-
-  return nearestMidnight.toISODate()!;
+  return local.hour < 12
+    ? local.startOf("day")
+    : local.startOf("day").plus({ days: 1 });
 }
 
 /**

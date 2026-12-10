@@ -1,4 +1,4 @@
-import { DateTime } from "luxon";
+import { nearestMidnight } from "#shared/cron/claim-run";
 
 const CRON_TZ = "America/Denver";
 
@@ -22,7 +22,7 @@ export interface RecapMonth {
  * English regardless of the server's locale.
  */
 export function previousMonth(now: Date, zone: string = CRON_TZ): RecapMonth {
-  const prev = DateTime.fromJSDate(now, { zone })
+  const prev = nearestMidnight(now, zone)
     .minus({ months: 1 })
     .setLocale("en-US");
   const start = prev.startOf("month");

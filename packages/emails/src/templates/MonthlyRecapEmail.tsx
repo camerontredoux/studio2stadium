@@ -1,12 +1,16 @@
 import { Column, Link, Row, Section, Text } from "@react-email/components";
 import { Layout } from "../components/Layout.js";
-import { colors } from "../components/styles.js";
+import {
+  colors,
+  linkStyle,
+  unsubscribeTextStyle,
+} from "../components/styles.js";
 
 export interface RecapDancer {
   id: string;
   name: string;
-  /** Graduation year, e.g. "2027". Rendered as "Class of 2027". */
-  classYear: string;
+  /** Graduation year, e.g. "2027". Rendered as "Class of 2027" when set. */
+  classYear: string | null;
   profileUrl: string;
 }
 
@@ -26,6 +30,7 @@ export interface MonthlyRecapEmailProps {
   /** For You feed (home). Used by the interested-dancers and followers links. */
   homeUrl: string;
   loginUrl: string;
+  unsubscribeUrl: string;
 }
 
 const HERO_BG = "https://studio2stadium.com/img/monthly-recap-2x.jpg";
@@ -245,7 +250,8 @@ function DancerRow({ dancer, last }: { dancer: RecapDancer; last: boolean }) {
     >
       <Column style={{ verticalAlign: "middle", padding: "14px 0" }}>
         <Text style={dancerName}>
-          {dancer.name} &ndash; Class of {dancer.classYear}
+          {dancer.name}
+          {dancer.classYear && <> &ndash; Class of {dancer.classYear}</>}
         </Text>
       </Column>
       <Column
@@ -276,6 +282,7 @@ export function MonthlyRecapEmail({
   newFollowersCount,
   homeUrl,
   loginUrl,
+  unsubscribeUrl,
 }: MonthlyRecapEmailProps) {
   return (
     <Layout
@@ -429,6 +436,12 @@ export function MonthlyRecapEmail({
       </Text>
       <Text style={{ ...closingText, fontWeight: "bold" }}>
         The Studio 2 Stadium Team
+      </Text>
+      <Text style={unsubscribeTextStyle}>
+        Don&rsquo;t want these emails?{" "}
+        <Link href={unsubscribeUrl} style={linkStyle}>
+          Unsubscribe
+        </Link>
       </Text>
     </Layout>
   );

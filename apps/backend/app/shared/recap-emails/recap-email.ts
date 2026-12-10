@@ -45,6 +45,7 @@ export class MonthlyRecapMail extends BaseMail {
       newFollowersCount: this.data.newFollowersCount,
       homeUrl: `${siteUrl}/feed`,
       loginUrl: `${siteUrl}/login`,
+      unsubscribeUrl: url,
     });
 
     this.message.subject(`Your ${this.data.monthName} recruiting recap`);

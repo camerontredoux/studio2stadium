@@ -14,7 +14,16 @@ import { previousMonth } from "#shared/recap-emails/recap-month";
 import env from "#start/env";
 import mail from "@adonisjs/mail/services/main";
 import type { RecapDancer } from "@stos/emails";
-import { and, type Column, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import {
+  and,
+  type Column,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+} from "drizzle-orm";
 
 /** How many dancers the spotlights section lists; the template also caps at 3. */
 const MAX_SPOTLIGHTS_SHOWN = 3;
@@ -85,7 +94,12 @@ export default class SendMonthlyRecapService {
         eq(dancerProfiles.id, featuredPlacements.dancerId)
       )
       .innerJoin(users, eq(users.id, dancerProfiles.userId))
-      .where(inMonth(featuredPlacements.createdAt))
+      .where(
+        and(
+          inMonth(featuredPlacements.createdAt),
+          isNull(featuredPlacements.revokedAt)
+        )
+      )
       .orderBy(desc(featuredPlacements.createdAt));
 
     // Counts only — interested dancers and followers are shown as totals, not
@@ -129,7 +143,7 @@ export default class SendMonthlyRecapService {
         entry.spotlightDancers.push({
           id: row.dancerId,
           name: `${row.firstName} ${row.lastName}`.trim(),
-          classYear: row.gradYear ? String(row.gradYear) : "",
+          classYear: row.gradYear ? String(row.gradYear) : null,
           profileUrl: `${siteUrl}/${row.username}`,
         });
       }

@@ -35,6 +35,7 @@ export default function Preview() {
       newFollowersCount={8}
       homeUrl="https://app.studio2stadium.com/feed"
       loginUrl="https://app.studio2stadium.com/login"
+      unsubscribeUrl="https://api.studio2stadium.com/unsubscribe?token=preview"
     />
   );
 }
