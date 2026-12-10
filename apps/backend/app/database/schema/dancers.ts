@@ -150,3 +150,21 @@ export const spotlightRefunds = pg.pgTable("spotlight_refunds", {
     .references(() => featuredPlacements.id, { onDelete: "cascade" }),
   createdAt: timestamps.createdAt,
 });
+
+/**
+ * One row per Dancer who ever created a dancer profile, kept after the account
+ * is deleted. `user_id` deliberately has no foreign key to `users`, so deleting
+ * a user leaves its row in place. The public homepage dancer count reads this
+ * table so the number never goes down.
+ *
+ * Written in the same transaction as the `dancer_profiles` insert in
+ * `dancers/profile/create-dancer`, the only path that creates a dancer profile
+ * (self-serve signups and Dancers registered from an Org roster both onboard
+ * through it). Only `role = 'user'` accounts are recorded, matching the
+ * previous live count.
+ */
+export const dancerSignupEvents = pg.pgTable("dancer_signup_events", {
+  id: pg.uuid().primaryKey().defaultRandom(),
+  userId: pg.uuid().notNull().unique(),
+  createdAt: pg.timestamp({ withTimezone: true }).notNull().defaultNow(),
+});

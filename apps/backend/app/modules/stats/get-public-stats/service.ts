@@ -1,4 +1,4 @@
-import { dancerProfiles } from "#database/schema/dancers";
+import { dancerSignupEvents } from "#database/schema/dancers";
 import { schoolApplications, schoolProfiles } from "#database/schema/schools";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
@@ -34,12 +34,10 @@ export class Service {
     const schoolName = sql`lower(trim(${schoolProfiles.name}))`;
 
     const [[dancers], [schools]] = await Promise.all([
+      // Cumulative: every Dancer who ever created a profile, including those
+      // whose accounts were since deleted, so the number never goes down.
       this.db.use((db) =>
-        db
-          .select({ count: count() })
-          .from(dancerProfiles)
-          .innerJoin(users, eq(users.id, dancerProfiles.userId))
-          .where(and(eq(users.type, "dancer"), eq(users.role, "user")))
+        db.select({ count: count() }).from(dancerSignupEvents)
       ),
       this.db.use((db) =>
         db

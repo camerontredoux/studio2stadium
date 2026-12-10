@@ -1,4 +1,4 @@
-import { dancerProfiles } from "#database/schema/dancers";
+import { dancerProfiles, dancerSignupEvents } from "#database/schema/dancers";
 import { users } from "#database/schema/users";
 import { DatabaseService } from "#database/service";
 import { E_FORBIDDEN } from "#exceptions/forbidden";
@@ -14,7 +14,7 @@ export class Service {
   async createDancer(userId: string, data: Validator) {
     await this.db.tx(async (tx) => {
       const [user] = await tx
-        .select({ type: users.type })
+        .select({ type: users.type, role: users.role })
         .from(users)
         .where(eq(users.id, userId))
         .for("update");
@@ -48,6 +48,14 @@ export class Service {
         birthday: data.birthday.toISOString(),
         location: data.location,
       });
+
+      // Durable record for the public dancer count; survives account deletion.
+      if (user.role === "user") {
+        await tx
+          .insert(dancerSignupEvents)
+          .values({ userId })
+          .onConflictDoNothing({ target: dancerSignupEvents.userId });
+      }
     });
 
     DancerCreatedEvent.dispatch({ userId });
