@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   formatDueDay,
   formatEventListDate,
+  getPublishedCutoff,
   getUpcomingDeadlines,
   isDeadlineEvent,
   isUpcomingEvent,
@@ -186,5 +187,95 @@ describe("in a negative-offset time zone (America/Los_Angeles)", () => {
 
     const clinic = event({ type: "clinic", title: "Winter Dance Clinic" });
     expect(isUpcomingEvent(clinic, evening)).toBe(false);
+  });
+});
+
+describe("getPublishedCutoff", () => {
+  const cutoff = (title: string, description = "") =>
+    getPublishedCutoff({ title, description });
+
+  it("reads a cutoff published in the title and description", () => {
+    expect(
+      cutoff(
+        "Recruitment Video Submission Deadline - 11:59 PM Eastern",
+        "Videos are due by 11:59 PM Eastern on January 1.",
+      ),
+    ).toBe("11:59 PM ET");
+  });
+
+  it("reads a cutoff published only in the description, in other spellings", () => {
+    expect(
+      cutoff("Video Submission Deadline", "Submit by 11:59 p.m. EST."),
+    ).toBe("11:59 PM ET");
+    expect(
+      cutoff("Application Deadline", "Applications close at 5 PM (Central)."),
+    ).toBe("5:00 PM CT");
+    expect(
+      cutoff(
+        "Video Submission Deadline",
+        "Videos must be received no later than 11:59pm Pacific Standard Time.",
+      ),
+    ).toBe("11:59 PM PT");
+  });
+
+  it("ignores placeholder times the description marks as placeholders", () => {
+    expect(
+      cutoff(
+        "Video Submission Deadline",
+        "Due January 1. Start and end times (12:00am-12:00pm ET) are placeholders.",
+      ),
+    ).toBeNull();
+    expect(
+      cutoff(
+        "Video Submission Deadline",
+        "The noon-11:59 PM ET window is a placeholder, not the actual cutoff.",
+      ),
+    ).toBeNull();
+  });
+
+  it("keeps a real cutoff when a separate sentence calls the event times placeholders", () => {
+    expect(
+      cutoff(
+        "Video Submission Deadline",
+        "Videos are due by 11:59 PM Eastern. Event start and end times are placeholders.",
+      ),
+    ).toBe("11:59 PM ET");
+  });
+
+  it("does not read the end of a time range as a cutoff", () => {
+    expect(
+      cutoff(
+        "Video Submission Deadline",
+        "Submissions accepted 9 AM to 5 PM ET.",
+      ),
+    ).toBeNull();
+    expect(
+      cutoff("Video Submission Deadline", "Submit between 12:00am-12:00pm ET."),
+    ).toBeNull();
+  });
+
+  it("needs a time zone and a clause about when something is due", () => {
+    expect(cutoff("Video Submission Deadline", "Due by 11:59 PM.")).toBeNull();
+    expect(
+      cutoff("Video Submission Deadline", "Join our info session at 7 PM ET."),
+    ).toBeNull();
+  });
+
+  it("gives no cutoff when the event publishes two different ones", () => {
+    expect(
+      cutoff(
+        "Video Submission Deadline",
+        "Due by 11:59 PM ET. Late videos accepted until 5 PM PT.",
+      ),
+    ).toBeNull();
+  });
+
+  it("gives no cutoff when none is published", () => {
+    expect(
+      cutoff(
+        "Recruitment Video Submission Deadline",
+        "Submission information is sent via email.",
+      ),
+    ).toBeNull();
   });
 });

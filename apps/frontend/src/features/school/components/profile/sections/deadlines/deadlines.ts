@@ -110,3 +110,63 @@ export function formatDueDay(
     new Date(Date.UTC(year, month - 1, day)),
   );
 }
+
+const TIME_ZONES: [RegExp, string][] = [
+  [/^(?:eastern|e[sd]?t)$/i, "ET"],
+  [/^(?:central|c[sd]?t)$/i, "CT"],
+  [/^(?:mountain|m[sd]?t)$/i, "MT"],
+  [/^(?:pacific|p[sd]?t)$/i, "PT"],
+  [/^(?:alaska|ak[sd]?t)$/i, "AKT"],
+  [/^(?:hawaii|hst|hdt)$/i, "HT"],
+];
+
+// A clock time followed by a US time zone: "11:59 PM Eastern",
+// "11:59pm EST", "5 PM (CT)", "11:59 PM Eastern Standard Time".
+const CUTOFF_TIME =
+  /\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])m\b[\s,(]*(eastern|central|mountain|pacific|alaska|hawaii|e[sd]?t|c[sd]?t|m[sd]?t|p[sd]?t|ak[sd]?t|hst|hdt)\b/gi;
+
+// Words that make a clause about when something is due.
+const CUTOFF_CONTEXT =
+  /\b(deadlines?|due|cut-?off|by|before|close[sd]?|closing|no later than|until|submit(?:ted)?|submissions?|applications?|received|accepted|uploaded)\b/i;
+
+// A clause that disowns its own times.
+const NOT_PUBLISHED =
+  /\b(placeholders?|tb[ad]|to be (?:determined|announced|confirmed)|not (?:an? |the )?(?:actual|real|exact|official))\b/i;
+
+// The time ends a range such as "12:00am-12:00pm" or "9 AM to 5 PM".
+const RANGE_END = /\d\s*(?:[ap]m)?\s*(?:[-–—]|to)\s*$/i;
+
+/**
+ * The cutoff an event publishes in its title or description, such as
+ * "11:59 PM ET", or null when none is published. The stored start and end
+ * times are never used: the event form requires them, so they are often
+ * placeholders. A time counts only with a time zone, in a clause about when
+ * something is due, and not in a clause that calls its times placeholders.
+ * Two different cutoffs on one event give null rather than a guess.
+ */
+export function getPublishedCutoff(
+  event: Pick<SchoolEvent, "title" | "description">,
+): string | null {
+  const text = `${event.title}\n${event.description ?? ""}`
+    // "p.m." would otherwise end a sentence.
+    .replace(/\b([ap])\.\s?m\.?/gi, "$1m");
+  const clauses = text.split(/\n+|(?<=[.!?;])\s+/);
+
+  const found = new Set<string>();
+  for (const clause of clauses) {
+    if (NOT_PUBLISHED.test(clause) || !CUTOFF_CONTEXT.test(clause)) continue;
+
+    for (const match of clause.matchAll(CUTOFF_TIME)) {
+      if (RANGE_END.test(clause.slice(0, match.index))) continue;
+
+      const [, hour, minutes = "00", meridiem, zone] = match;
+      const label = TIME_ZONES.find(([pattern]) => pattern.test(zone))?.[1];
+      if (!label) continue;
+      found.add(
+        `${Number(hour)}:${minutes} ${meridiem.toUpperCase()}M ${label}`,
+      );
+    }
+  }
+
+  return found.size === 1 ? [...found][0] : null;
+}

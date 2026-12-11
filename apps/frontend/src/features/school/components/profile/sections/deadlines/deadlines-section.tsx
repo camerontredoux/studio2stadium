@@ -8,7 +8,11 @@ import {
 import type { SchoolProfile } from "@/features/school/types";
 import { Link } from "@tanstack/react-router";
 import { ExternalLinkIcon, TimerIcon } from "lucide-react";
-import { formatDueDay, getUpcomingDeadlines } from "./deadlines";
+import {
+  formatDueDay,
+  getPublishedCutoff,
+  getUpcomingDeadlines,
+} from "./deadlines";
 
 interface DeadlinesSectionProps {
   events: SchoolProfile["events"];
@@ -61,10 +65,7 @@ export function DeadlinesSection({ events }: DeadlinesSectionProps) {
                         year: "numeric",
                       })}
                     </span>
-                    <span className="text-muted-foreground">
-                      {" "}
-                      &middot; Cutoff time not listed
-                    </span>
+                    <CutoffLabel cutoff={getPublishedCutoff(deadline)} />
                   </span>
                   {deadline.description ? (
                     <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed whitespace-pre-wrap">
@@ -108,5 +109,22 @@ export function DeadlinesSection({ events }: DeadlinesSectionProps) {
         )}
       </FramePanel>
     </Frame>
+  );
+}
+
+function CutoffLabel({ cutoff }: { cutoff: string | null }) {
+  if (!cutoff) {
+    return (
+      <span className="text-muted-foreground">
+        {" "}
+        &middot; Cutoff time not listed
+      </span>
+    );
+  }
+  return (
+    <span>
+      {" "}
+      &middot; Cutoff <span className="font-medium">{cutoff}</span>
+    </span>
   );
 }
