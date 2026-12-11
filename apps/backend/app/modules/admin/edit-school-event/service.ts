@@ -2,6 +2,7 @@ import { danceEvents } from "#database/schema/events";
 import { DatabaseService } from "#database/service";
 import { inject } from "@adonisjs/core";
 import { eq } from "drizzle-orm";
+import { invalidateSchoolProfileCache } from "../resolve-school-user.ts";
 import { Validator } from "./validator.ts";
 
 @inject()
@@ -13,6 +14,12 @@ export class Service {
       db.query.danceEvents.findFirst({
         where: { id: params.id },
         columns: { id: true },
+        with: {
+          organizer: {
+            columns: {},
+            with: { user: { columns: { username: true } } },
+          },
+        },
       })
     );
 
@@ -34,6 +41,11 @@ export class Service {
         })
         .where(eq(danceEvents.id, params.id))
     );
+
+    // Dancers read the school profile through a 10-minute cache. Clear it, as
+    // adding an event does, so an edited title or date shows straight away.
+    const username = existing.organizer?.user?.username;
+    if (username) await invalidateSchoolProfileCache(username);
 
     return { id: params.id };
   }
