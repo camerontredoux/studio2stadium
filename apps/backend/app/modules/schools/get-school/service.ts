@@ -6,6 +6,7 @@ import { videoThumbnailUrl, videoUrl } from "#utils/video-url";
 import { inject } from "@adonisjs/core";
 import { and, eq, exists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { DateTime } from "luxon";
 
 @inject()
 export class Service {
@@ -118,10 +119,26 @@ export class Service {
                 orderBy: {
                   startDatetime: "asc",
                 },
+                // Deadlines are kept two days past their stored time: that
+                // time is a wall-clock value, often a placeholder, and the
+                // profile lists a deadline through its whole due day in the
+                // viewer's own time zone. Older deadlines were saved under
+                // other types, so a "deadline" title is kept too; the
+                // frontend decides which events are deadlines, and the Events
+                // section still hides anything whose start has passed.
                 where: {
-                  startDatetime: {
-                    gte: new Date(),
-                  },
+                  OR: [
+                    { startDatetime: { gte: new Date() } },
+                    {
+                      OR: [
+                        { type: "deadline" },
+                        { title: { ilike: "%deadline%" } },
+                      ],
+                      startDatetime: {
+                        gte: DateTime.now().minus({ days: 2 }).toJSDate(),
+                      },
+                    },
+                  ],
                 },
               },
               sports: true,
