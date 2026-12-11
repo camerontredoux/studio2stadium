@@ -1,3 +1,4 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { DatabaseService } from "#database/service";
 import { eventRosters, orgEvents } from "#database/schema/org-events";
 import { users } from "#database/schema/users";
@@ -55,7 +56,7 @@ export class CreateEventService {
 
     // Create the event first in a transaction, then log the audit entry
     // using the new event's id as the eventId context
-    return this.db.tx(async (tx) => {
+    const event = await this.db.tx(async (tx) => {
       const org = await readOrgEventCreation(tx, orgId);
       assertMayCreateOrgEvent({
         isStaff: by.isStaff,
@@ -125,6 +126,8 @@ export class CreateEventService {
 
       return ev!;
     });
+    await forgetPublicOrgs();
+    return event;
   }
 }
 

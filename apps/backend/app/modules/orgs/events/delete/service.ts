@@ -1,3 +1,4 @@
+import { forgetPublicOrgs } from "#shared/cache/list-cache";
 import { DatabaseService } from "#database/service";
 import { eventTierPurchases } from "#database/schema/event-tier-purchases";
 import { orgEvents } from "#database/schema/org-events";
@@ -25,7 +26,7 @@ export class DeleteEventService {
   constructor(private db: DatabaseService) {}
 
   async execute(orgId: string, eventId: string) {
-    return this.db.use(async (db) => {
+    const removed = await this.db.use(async (db) => {
       return db.transaction(async (tx) => {
         const [purchase] = await tx
           .select({ id: eventTierPurchases.id })
@@ -78,5 +79,7 @@ export class DeleteEventService {
         return true;
       });
     });
+    if (removed) await forgetPublicOrgs();
+    return removed;
   }
 }
