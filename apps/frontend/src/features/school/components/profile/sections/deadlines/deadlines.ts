@@ -1,3 +1,4 @@
+import { formatDate } from "@/components/utils/format";
 import type { SchoolEvent } from "@/features/school/types";
 
 /**
@@ -49,6 +50,37 @@ export function isDeadlineEvent(event: SchoolEvent): boolean {
 }
 
 /**
+ * Whether an event still belongs in an upcoming list. A deadline is upcoming
+ * through its whole due day in the viewer's calendar; any other event until
+ * its start time, as before.
+ */
+export function isUpcomingEvent(
+  event: SchoolEvent,
+  now: Date = new Date(),
+): boolean {
+  if (isDeadlineEvent(event)) {
+    return dueDayKey(event.startDatetime) >= localDayKey(now);
+  }
+  return new Date(event.startDatetime) >= now;
+}
+
+/**
+ * The date an event list shows. A deadline shows its stored calendar due day,
+ * the same day Important Deadlines shows; any other event keeps the existing
+ * formatting.
+ */
+export function formatEventListDate(event: SchoolEvent): string {
+  if (isDeadlineEvent(event)) {
+    return formatDueDay(event.startDatetime, {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+  }
+  return formatDate(event.startDatetime);
+}
+
+/**
  * Upcoming deadline events, soonest first. Explicit Deadline events count, and
  * so do older events saved under another type whose title is unambiguously a
  * deadline (see `isDeadlineEvent`). A deadline stays listed
@@ -59,11 +91,9 @@ export function getUpcomingDeadlines(
   events: SchoolEvent[],
   now: Date = new Date(),
 ): SchoolEvent[] {
-  const today = localDayKey(now);
-
   return events
     .filter(isDeadlineEvent)
-    .filter((e) => dueDayKey(e.startDatetime) >= today)
+    .filter((e) => isUpcomingEvent(e, now))
     .sort(
       (a, b) =>
         dueDayKey(a.startDatetime).localeCompare(dueDayKey(b.startDatetime)) ||

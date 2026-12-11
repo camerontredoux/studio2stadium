@@ -15,11 +15,11 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { formatDate } from "@/components/utils/format";
 import type { SchoolProfile } from "@/features/school/types";
 import { Link } from "@tanstack/react-router";
 import { CalendarIcon, MapPinIcon } from "lucide-react";
 import { useProfile } from "../../context/use-profile";
+import { formatEventListDate, isUpcomingEvent } from "../deadlines/deadlines";
 import { EventDialog } from "./event-dialog";
 
 const PAGE_SIZE = 3;
@@ -33,8 +33,9 @@ export function EventsSection({ events }: EventsSectionProps) {
 
   const [page, setPage] = useState(1);
 
+  const now = new Date();
   const upcomingEvents = events
-    .filter((e) => new Date(e.startDatetime) >= new Date())
+    .filter((e) => isUpcomingEvent(e, now))
     .sort(
       (a, b) =>
         new Date(a.startDatetime).getTime() -
@@ -81,7 +82,7 @@ export function EventsSection({ events }: EventsSectionProps) {
                   <div className="flex items-center gap-1">
                     <span className="text-muted-foreground flex items-center gap-1 text-xs text-nowrap">
                       <CalendarIcon className="text-brand size-3 shrink-0" />
-                      {formatDate(event.startDatetime)}
+                      {formatEventListDate(event)}
                     </span>
                     <span className="text-muted-foreground text-sm">
                       &middot;

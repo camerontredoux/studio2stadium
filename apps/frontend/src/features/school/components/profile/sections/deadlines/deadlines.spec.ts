@@ -1,9 +1,12 @@
 import type { SchoolEvent } from "@/features/school/types";
-import { describe, expect, it } from "vitest";
+import { formatDate } from "@/components/utils/format";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   formatDueDay,
+  formatEventListDate,
   getUpcomingDeadlines,
   isDeadlineEvent,
+  isUpcomingEvent,
 } from "./deadlines";
 
 function event(overrides: Partial<SchoolEvent>): SchoolEvent {
@@ -124,5 +127,64 @@ describe("formatDueDay", () => {
     expect(formatDueDay("2027-01-03T23:59:00.000Z", { day: "numeric" })).toBe(
       "3",
     );
+  });
+});
+
+describe("in a negative-offset time zone (America/Los_Angeles)", () => {
+  const originalTz = process.env.TZ;
+  beforeAll(() => {
+    process.env.TZ = "America/Los_Angeles";
+  });
+  afterAll(() => {
+    process.env.TZ = originalTz;
+  });
+
+  // The real legacy shape: Recruitment-typed, admin placeholder window
+  // starting at midnight, which the API returns as midnight UTC.
+  const legacy = event({
+    title: "Recruitment Video Submission Deadline",
+    type: "recruitment",
+    startDatetime: "2027-01-03T00:00:00.000Z",
+    endDatetime: "2027-01-03T23:59:00.000Z",
+  });
+
+  it("is really running west of UTC", () => {
+    expect(new Date(legacy.startDatetime).getDate()).toBe(2);
+  });
+
+  it("lists the deadline on its due day in Hosting Events, matching Important Deadlines", () => {
+    expect(formatEventListDate(legacy)).toBe("January 3, 2027");
+    expect(formatEventListDate(legacy)).toBe(
+      formatDueDay(legacy.startDatetime, {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      }),
+    );
+  });
+
+  it("keeps ordinary events on the existing formatting", () => {
+    const recruitmentDay = event({
+      title: "Spring Recruitment Day",
+      type: "recruitment",
+      startDatetime: "2027-02-13T00:00:00.000Z",
+    });
+
+    expect(formatEventListDate(recruitmentDay)).toBe(
+      formatDate(recruitmentDay.startDatetime),
+    );
+    expect(formatEventListDate(recruitmentDay)).toBe("February 12, 2027");
+  });
+
+  it("keeps the deadline upcoming through its due day after its stored instant passes", () => {
+    // 8pm Jan 3 in Los Angeles is already Jan 4 04:00 UTC.
+    const evening = new Date("2027-01-04T04:00:00.000Z");
+    expect(isUpcomingEvent(legacy, evening)).toBe(true);
+    expect(isUpcomingEvent(legacy, new Date("2027-01-04T09:00:00.000Z"))).toBe(
+      false,
+    );
+
+    const clinic = event({ type: "clinic", title: "Winter Dance Clinic" });
+    expect(isUpcomingEvent(clinic, evening)).toBe(false);
   });
 });
