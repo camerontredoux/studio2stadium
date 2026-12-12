@@ -1,8 +1,10 @@
 import { crvSubmissions, crvVideos } from "#database/schema/crv";
+import { schoolProfiles } from "#database/schema/schools";
 import { DatabaseService } from "#database/service";
 import { E_FORBIDDEN } from "#exceptions/forbidden";
 import { graduatingClass } from "#shared/prospect-emails/cutoff";
 import { inject } from "@adonisjs/core";
+import { and, eq, inArray } from "drizzle-orm";
 import { CrvSubmissionEvent } from "./event.ts";
 import { Validator } from "./validator.ts";
 
@@ -27,6 +29,24 @@ export class Service {
     ) {
       throw new E_FORBIDDEN(
         "Only graduating seniors and older can submit a common recruiting video"
+      );
+    }
+
+    const nonParticipating = await this.db.use((db) =>
+      db
+        .select({ id: schoolProfiles.id })
+        .from(schoolProfiles)
+        .where(
+          and(
+            inArray(schoolProfiles.id, data.schoolId),
+            eq(schoolProfiles.commonRecruiting, false)
+          )
+        )
+    );
+
+    if (nonParticipating.length > 0) {
+      throw new E_FORBIDDEN(
+        "One or more selected schools do not participate in common recruiting"
       );
     }
 

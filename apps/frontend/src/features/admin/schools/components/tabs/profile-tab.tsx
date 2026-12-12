@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toastManager } from "@/components/ui/toast-manager";
 import { useAdminUpdateSchoolProfile } from "@/features/admin/api/mutations";
@@ -458,6 +459,21 @@ export const ProfileTab = forwardRef<TabHandle, ProfileTabProps>(
                         </SelectContent>
                       </Select>
                       <FieldError error={fieldState.error} />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  control={form.control}
+                  name="commonRecruiting"
+                  render={({ field }) => (
+                    <Field name={field.name}>
+                      <FieldLabel>
+                        <Switch
+                          checked={field.value ?? false}
+                          onCheckedChange={field.onChange}
+                        />
+                        Common Recruit
+                      </FieldLabel>
                     </Field>
                   )}
                 />
