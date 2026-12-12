@@ -45,7 +45,7 @@ async function createDancer(gradYear: number | null) {
   return profile;
 }
 
-async function createSchool() {
+async function createSchool(commonRecruiting = true) {
   const displayEmail = faker.internet.email().toLowerCase();
   const email = await normalizeEmail(displayEmail);
   const [user] = await db
@@ -69,7 +69,7 @@ async function createSchool() {
       userId: user.id,
       name: `${faker.company.name()} ${faker.string.alphanumeric(6)}`,
       location: "CA",
-      commonRecruiting: true,
+      commonRecruiting,
     })
     .returning();
 
@@ -141,6 +141,36 @@ test.group("Create submission senior gating", (group) => {
     await assert.rejects(() =>
       service.execute(dancer.id, {
         schoolId: [school.id],
+        videoId: "dQw4w9WgXcQ",
+      })
+    );
+
+    const submissions = await db
+      .select()
+      .from(crvSubmissions)
+      .where(eq(crvSubmissions.dancerId, dancer.id));
+
+    assert.lengthOf(submissions, 0);
+  });
+});
+
+test.group("Create submission school participation", (group) => {
+  group.each.setup(async () => {
+    await db.execute(sql`truncate table ${users} cascade`);
+  });
+
+  test("rejects a school that does not participate in common recruiting and creates no submission", async ({
+    assert,
+  }) => {
+    const dancer = await createDancer(graduatingClass(new Date()));
+    const participating = await createSchool(true);
+    const nonParticipating = await createSchool(false);
+
+    const service = new Service(new DatabaseService());
+
+    await assert.rejects(() =>
+      service.execute(dancer.id, {
+        schoolId: [participating.id, nonParticipating.id],
         videoId: "dQw4w9WgXcQ",
       })
     );
