@@ -467,13 +467,13 @@ export const ProfileTab = forwardRef<TabHandle, ProfileTabProps>(
                   name="commonRecruiting"
                   render={({ field }) => (
                     <Field name={field.name}>
-                      <FieldLabel>
+                      <FieldLabel>Common Recruit</FieldLabel>
+                      <div className="flex h-9 items-center sm:h-8">
                         <Switch
                           checked={field.value ?? false}
                           onCheckedChange={field.onChange}
                         />
-                        Common Recruit
-                      </FieldLabel>
+                      </div>
                     </Field>
                   )}
                 />
